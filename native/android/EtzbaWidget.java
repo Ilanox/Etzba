@@ -57,7 +57,10 @@ public class EtzbaWidget extends AppWidgetProvider {
             int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, EtzbaWidget.class));
             boolean any = ids != null && ids.length > 0;
             if (any) for (int id : ids) draw(ctx, mgr, id);
-            schedule(ctx, any && WidgetState.prefs(ctx).getBoolean("active", false));
+            // Stack shows this widget too, so it needs the minute redraws even with no Etzba widget on the home screen
+            boolean stack = StackLink.present(ctx);
+            if (stack) StackLink.send(ctx);
+            schedule(ctx, (any || stack) && WidgetState.prefs(ctx).getBoolean("active", false));
         } catch (Exception e) {
             android.util.Log.w("Etzba", "widget refresh failed", e);
         }

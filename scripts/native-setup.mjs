@@ -32,6 +32,7 @@ function javaFiles(app) {
   const files = {
     'ShareInPlugin.java': true, 'AppActionsPlugin.java': true, 'Launch.java': true,
     'EtzbaWidget.java': WIDGET, 'WidgetState.java': WIDGET, 'WidgetViews.java': WIDGET, 'WidgetArt.java': WIDGET,
+    'StackLink.java': WIDGET, 'StackRequest.java': WIDGET,
     'GeoPlugin.java': GEO, 'GeoReceiver.java': GEO, 'BillingPlugin.java': SUPPORT,
     'NotifyPlugin.java': true, 'NotifyReceiver.java': true, 'BootReceiver.java': true, 'UpdaterPlugin.java': GITHUB,
   };
@@ -112,6 +113,14 @@ function manifest(app) {
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/etzba_widget_info" />
         </receiver>`, WIDGET);
+  // Stack, the app that combines widgets, shows this widget: it asks for it here, and Etzba sends it there
+  block('stack', `        <receiver android:name=".StackRequest" android:exported="true">
+            <intent-filter>
+                <action android:name="com.edvinstudios.etzba.STACK_REQUEST" />
+            </intent-filter>
+        </receiver>`, WIDGET);
+  x = x.replace(/\s*<!-- etzba:stack-queries -->[\s\S]*?<!-- \/etzba:stack-queries -->/, '');
+  if (WIDGET) x = x.replace(/<application\b/, `<!-- etzba:stack-queries -->\n    <queries><package android:name="com.edvinstudios.stack" /></queries>\n    <!-- /etzba:stack-queries -->\n    <application`);
   x = x.replace(/(<intent-filter>\s*<action android:name="android.intent.action.MAIN" \/>)(\s*<category android:name="android.intent.category.LAUNCHER" \/>)?/,
     (m, a) => SUPPORT ? a : `${a}\n                <category android:name="android.intent.category.LAUNCHER" />`);
   const alias = (n, icon, on) => `        <activity-alias android:name=".Icon${n}" android:enabled="${on}" android:exported="true" android:label="@string/app_name"
