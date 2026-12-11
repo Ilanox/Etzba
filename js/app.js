@@ -37,6 +37,7 @@ import { report, showFailure } from './problems.js';
 import { openDebug } from './views/debug.js';
 import { setLang } from './switch-language.js';
 import { takeAddLink, doneAddLink } from './add-link.js';
+import { offerUpdate, canUpdate } from './views/update.js';
 
 dbg.log('boot', 'v' + dbg.VERSION);
 
@@ -173,6 +174,7 @@ step('backupDot', updateBackupDot);
 // a restart test reopens the device tests to check nothing was lost
 step('deviceTests', () => { if (pendingAfterRestart()) setTimeout(() => openDeviceCheck(), 600); });
 step('devStatus', () => { if (S.settings.dev && devOK()) loadStatus().then(updateBackupDot); });
+step('update', () => { if (canUpdate()) setTimeout(() => offerUpdate(), 5000); });
 setInterval(() => { if (document.hidden) return; tickHome(false); if (new Date().getSeconds() === 0) { renderRestCard(); $('#brandMark').innerHTML = mark({ t: new Date(), sw: 5.4 }); } }, 1000);
 $('#chipNet') && ($('#chipNet').onclick = () => { const n = new Date(); showMonth(n.getFullYear(), n.getMonth()); S.ui.sumView = 'month'; go('sum'); setTimeout(() => $('#steps')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); planNotifications(); checkEarly(); } });

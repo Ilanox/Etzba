@@ -452,3 +452,4 @@ button:disabled,.btn:disabled,.btn[aria-disabled=true]{opacity:.38;pointer-event
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes obIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.upd-notes{margin:12px 0 4px;padding-inline-start:20px;color:var(--ink2);line-height:1.55}.upd-notes li{margin:0 0 4px}

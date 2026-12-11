@@ -1,0 +1,103 @@
+# Builds the Android app and publishes it as a GitHub Release: the APK plus its SHA-256, which the app's updater
+# checks before installing. Run it from the Actions tab (Android APK → Run workflow), with an optional line on what's new.
+#
+# Needs the signing key as repository secrets (Settings → Secrets and variables → Actions), once:
+#   ANDROID_KEYSTORE_B64       base64 of etzba-upload.jks  (Linux/Mac: base64 -w0 etzba-upload.jks; Windows PowerShell:
+#                              [Convert]::ToBase64String([IO.File]::ReadAllBytes("etzba-upload.jks")) )
+#   ANDROID_KEYSTORE_PASSWORD  storePassword from keystore.properties
+#   ANDROID_KEY_PASSWORD       keyPassword from keystore.properties (the same one, if made by npm run release)
+# The same key as the phone's current install, or Android refuses the update.
+#
+# This build updates itself from here (scripts/native-setup.mjs, ETZBA_CHANNEL=github). The Play build never does,
+# and is still made on the computer with npm run release.
+name: Android APK
+run-name: ${{ inputs.notes || 'Android APK' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "What's new, in Hebrew (optional; otherwise the commits since the last APK)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+
+      - name: Test first
+        run: |
+          node scripts/test.mjs
+          node scripts/check-translations.mjs --strict
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASS" ]; then
+            echo "::error::The signing key isn't set up. Add ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD (top of .github/workflows/apk.yml)."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > etzba-upload.jks
+          printf 'storeFile=etzba-upload.jks\nstorePassword=%s\nkeyAlias=etzba\nkeyPassword=%s\n' "$STORE_PASS" "${KEY_PASS:-$STORE_PASS}" > keystore.properties
+
+      - name: Build
+        env:
+          ETZBA_CHANNEL: github
+        run: |
+          # build numbers from 10001 up: above every build made so far on the computer
+          echo "CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          export ETZBA_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))
+          node scripts/build-www.mjs
+          npx cap add android
+          node scripts/native-setup.mjs android
+          npx cap sync android
+          cd android && ./gradlew assembleRelease --no-daemon -q
+
+      - name: Check the APK
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          APK="etzba-$VER-$CODE.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$APK" | grep -m1 "certificate SHA-256"
+          sha256sum "$APK" | cut -d' ' -f1 > "$APK.sha256"
+          echo "VER=$VER" >> "$GITHUB_ENV"; echo "APK=$APK" >> "$GITHUB_ENV"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          TAG="v$VER-b$CODE"
+          LAST=$(git tag --list 'v*-b*' --sort=-creatordate | head -1)
+          {
+            if [ -n "$NOTES" ]; then printf '%s\n' "$NOTES" | sed 's/^/- /';
+            elif [ -n "$LAST" ]; then git log --no-merges --format='- %s' "$LAST..HEAD";
+            else echo "- הגרסה הראשונה מכאן"; fi
+            echo
+            echo "SHA-256: $(cat "$APK.sha256")"
+          } > notes.md
+          gh release create "$TAG" "$APK" "$APK.sha256" --target "$GITHUB_SHA" --title "אצבע $VER ($CODE)" --notes-file notes.md --latest

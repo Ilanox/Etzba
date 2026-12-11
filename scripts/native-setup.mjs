@@ -6,7 +6,10 @@ import { root, pkg, readJSON, androidSdk, versionCode as codeOf } from './lib.mj
 const only = process.argv[2];   // 'android' or 'ios'; both when empty
 const features = { arrivalDetection: false, widget: true, support: true, ...readJSON('features.json') };
 const GEO = features.arrivalDetection, WIDGET = features.widget, SUPPORT = features.support;
-const versionCode = codeOf(pkg);
+// GitHub builds (ETZBA_CHANNEL=github, made by .github/workflows/apk.yml) update themselves from GitHub Releases;
+// the Play build never does: Play's rules forbid it, and it shouldn't ask for permission to install apps.
+const GITHUB = process.env.ETZBA_CHANNEL === 'github';
+const versionCode = +process.env.ETZBA_VERSION_CODE || codeOf(pkg);
 const MIMES = ['text/csv', 'text/comma-separated-values', 'application/csv', 'text/tab-separated-values', 'text/plain',
   'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream'];
 
@@ -19,7 +22,8 @@ function android() {
   cpSync(join(root, 'native/android/res'), join(app, 'src/main/res'), { recursive: true });
   localProperties();
   gradle(app);
-  console.log(`android ready · ${pkg.version} (${versionCode}) · widget ${WIDGET ? 'on' : 'off'} · arrival detection ${GEO ? 'on' : 'off'}`);
+  filePaths(app);
+  console.log(`android ready · ${pkg.version} (${versionCode}) · ${GITHUB ? 'GitHub build, updates itself' : 'Play build'} · widget ${WIDGET ? 'on' : 'off'} · arrival detection ${GEO ? 'on' : 'off'}`);
 }
 
 /** Copies our Java files (only the switched-on features) and writes MainActivity with their plugins. */
@@ -29,14 +33,14 @@ function javaFiles(app) {
     'ShareInPlugin.java': true, 'AppActionsPlugin.java': true, 'Launch.java': true,
     'EtzbaWidget.java': WIDGET, 'WidgetState.java': WIDGET, 'WidgetViews.java': WIDGET, 'WidgetArt.java': WIDGET,
     'GeoPlugin.java': GEO, 'GeoReceiver.java': GEO, 'BillingPlugin.java': SUPPORT,
-    'NotifyPlugin.java': true, 'NotifyReceiver.java': true, 'BootReceiver.java': true,
+    'NotifyPlugin.java': true, 'NotifyReceiver.java': true, 'BootReceiver.java': true, 'UpdaterPlugin.java': GITHUB,
   };
   for (const [f, on] of Object.entries(files)) {
     if (on) copyFileSync(join(root, 'native/android', f), join(pkgDir, f));
     else rmSync(join(pkgDir, f), { force: true });
   }
   if (!WIDGET) writeFileSync(join(pkgDir, 'EtzbaWidget.java'), `package com.edvinstudios.etzba;\n\n/** Widget switched off in features.json. */\nclass EtzbaWidget { static void refresh(android.content.Context c) { } }\n`);
-  const plugins = ['ShareInPlugin', 'AppActionsPlugin', 'NotifyPlugin', ...(GEO ? ['GeoPlugin'] : []), ...(SUPPORT ? ['BillingPlugin'] : [])];
+  const plugins = ['ShareInPlugin', 'AppActionsPlugin', 'NotifyPlugin', ...(GEO ? ['GeoPlugin'] : []), ...(SUPPORT ? ['BillingPlugin'] : []), ...(GITHUB ? ['UpdaterPlugin'] : [])];
   writeFileSync(join(pkgDir, 'MainActivity.java'), `package com.edvinstudios.etzba;
 
 import android.os.Bundle;
@@ -82,6 +86,7 @@ function manifest(app) {
   if (!x.includes('dataExtractionRules')) x = x.replace(/<application\b/, '<application android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules"');
   for (const p of ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'ACCESS_BACKGROUND_LOCATION']) setPerm(p, GEO);
   setPerm('RECEIVE_BOOT_COMPLETED', true);
+  setPerm('REQUEST_INSTALL_PACKAGES', GITHUB);
   const block = (name, xml, on) => {
     const re = new RegExp(`\\s*<!-- etzba:${name} -->[\\s\\S]*?<!-- /etzba:${name} -->`);
     x = x.replace(re, '');
@@ -139,6 +144,14 @@ ${data}
     x = x.replace(/(<action android:name="android.intent.action.MAIN" \/>[\s\S]*?<\/intent-filter>)/, `$1\n${filters}`);
     writeFileSync(mf, x);
   }
+}
+
+/** The updater hands the downloaded APK (in the cache folder) to the installer through Capacitor's FileProvider. */
+function filePaths(app) {
+  const f = join(app, 'src/main/res/xml/file_paths.xml');
+  if (!GITHUB || !existsSync(f)) return;
+  const x = readFileSync(f, 'utf8');
+  if (!x.includes('<cache-path')) writeFileSync(f, x.replace('</paths>', '    <cache-path name="etzba_cache" path="." />\n</paths>'));
 }
 
 /** Tells Gradle where the Android SDK is, if it isn't set yet. */

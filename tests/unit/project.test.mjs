@@ -67,3 +67,16 @@ test('alarms: none needs the exact-alarm permission, and the widget redraws ever
   const w = readFileSync(new URL('EtzbaWidget.java', dir), 'utf8');
   assert.match(w, /am\.set\(AlarmManager\.ELAPSED_REALTIME, SystemClock\.elapsedRealtime\(\) \+ 60_000, minute\)/);
 });
+
+test('updater: reads GitHub releases, and only the GitHub build gets it', async () => {
+  const { readRelease, codeOfTag } = await import('../../js/release-info.js');
+  assert.equal(codeOfTag('v1.0.0-b10012'), 10012); assert.equal(codeOfTag('v1.0.0'), 0);
+  const h = 'cd'.repeat(32), apk = { name: 'etzba-1.0.0-10012.apk', size: 1, browser_download_url: 'https://github.com/x.apk' };
+  const r = readRelease({ tag_name: 'v1.0.0-b10012', body: `- one\n* two\n\nSHA-256: ${h.toUpperCase()}`, assets: [apk] });
+  assert.deepEqual([r.code, r.version, r.sha256, r.notes], [10012, '1.0.0', h, ['one', 'two']]);
+  assert.equal(readRelease({ tag_name: 'v1.0.0-b10012', body: '- no hash', assets: [apk] }), null, 'no published hash: no update');
+  assert.equal(readRelease({ tag_name: 'v1.0.0-b10012', body: `SHA-256: ${h}`, assets: [], }), null);
+  assert.equal(readRelease({ tag_name: 'v1.0.0-b10012', prerelease: true, body: `SHA-256: ${h}`, assets: [apk] }), null);
+  const setup = readFileSync(new URL('../../scripts/native-setup.mjs', import.meta.url), 'utf8');
+  assert.match(setup, /'UpdaterPlugin\.java': GITHUB/); assert.match(setup, /setPerm\('REQUEST_INSTALL_PACKAGES', GITHUB\)/);
+});

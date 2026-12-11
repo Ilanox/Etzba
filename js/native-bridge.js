@@ -20,6 +20,8 @@ function P(name) {
   return p ? (plugins[name] = p) : null;
 }
 const withP = (name, fn) => loaded.then(() => { const p = P(name); return p ? fn(p) : undefined; });
+/** A native plugin by name, once the bridge is ready (null on the web or when the build doesn't have it). */
+export const plugin = name => loaded.then(() => P(name));
 
 export async function saveFile(name, text) {
   await loaded;

@@ -88,6 +88,17 @@ npm run android          # rebuild and open Android Studio
 2. `npm run release`. The first run creates the upload key (`etzba-upload.jks`, `keystore.properties`), which is never committed. **Back it up**: updates can't be published without it.
 3. Upload `etzba-<version>.aab` in Play Console. Listing texts, data-safety answers and the test checklist are in [`store/listing.md`](store/listing.md).
 
+### The APK on GitHub, with its own updates
+
+Actions → **Android APK** → Run workflow builds the app, signs it with the same upload key, and publishes it as a
+GitHub Release (`v<version>-b<build>`, build numbers from 10001) with the APK and its SHA-256. That build checks the
+latest release on start (at most every 6 hours) and in Settings → עדכונים, downloads the APK, checks the hash, and opens
+Android's installer; the phone asks once to allow installs from Etzba. Data stays, as with any update.
+
+Once, before the first run: add the key as secrets (how, at the top of `.github/workflows/apk.yml`). The Play build
+never gets the updater or the install permission (Play forbids both); it comes from Play. Play installs are re-signed by
+Google, so a phone moves between the two only by uninstalling (back up first).
+
 ## Updates without a store release
 
 | What | Source | How to publish |
