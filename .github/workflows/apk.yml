@@ -7,6 +7,7 @@
 #   ANDROID_KEYSTORE_PASSWORD  storePassword from keystore.properties
 #   ANDROID_KEY_PASSWORD       keyPassword from keystore.properties (the same one, if made by npm run release)
 # The same key as the phone's current install, or Android refuses the update.
+# Or skip the secrets and run npm run github-release on the computer: the same release, the key stays there.
 #
 # This build updates itself from here (scripts/native-setup.mjs, ETZBA_CHANNEL=github). The Play build never does,
 # and is still made on the computer with npm run release.
@@ -67,9 +68,11 @@ jobs:
         env:
           ETZBA_CHANNEL: github
         run: |
-          # build numbers from 10001 up: above every build made so far on the computer
-          echo "CODE=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          export ETZBA_VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))
+          # one above the last release, from 10001 up (the same rule as npm run github-release on the computer)
+          LASTCODE=$(git tag --list 'v*-b*' | sed 's/.*-b//' | sort -n | tail -1)
+          CODE=$(( ${LASTCODE:-10000} > 10000 ? ${LASTCODE:-10000} + 1 : 10001 ))
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+          export ETZBA_VERSION_CODE=$CODE
           node scripts/build-www.mjs
           npx cap add android
           node scripts/native-setup.mjs android
@@ -92,7 +95,7 @@ jobs:
           NOTES: ${{ inputs.notes }}
         run: |
           TAG="v$VER-b$CODE"
-          LAST=$(git tag --list 'v*-b*' --sort=-creatordate | head -1)
+          LAST=$(git tag --list 'v*-b*' --sort=-v:refname | head -1)
           {
             if [ -n "$NOTES" ]; then printf '%s\n' "$NOTES" | sed 's/^/- /';
             elif [ -n "$LAST" ]; then git log --no-merges --format='- %s' "$LAST..HEAD";

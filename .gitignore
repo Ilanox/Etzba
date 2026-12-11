@@ -16,3 +16,5 @@ etzba-*.apk
 logs/
 /android/
 package-lock.json
+etzba-*.apk.sha256
+.release-notes.md

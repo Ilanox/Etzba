@@ -1,35 +1,14 @@
-import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { root, pkg, run, WIN, versionCode } from './lib.mjs';
+import { root, pkg, run, WIN, versionCode, ensureJava } from './lib.mjs';
 
 const android = join(root, 'android');
 const npx = WIN ? 'npx.cmd' : 'npx';
 const RELEASE = process.argv[2] === 'release';
 const version = pkg.version;
 
-const javaMajor = home => {
-  try { const m = /JAVA_VERSION="(\d+)/.exec(readFileSync(join(home, 'release'), 'utf8')); return m ? +m[1] : 0; } catch { return 0; }
-};
-const ok = home => { const v = javaMajor(home); return v >= 17 && v <= 24; };
-if (!process.env.JAVA_HOME || !ok(process.env.JAVA_HOME)) {
-  const jvm = d => { try { return readdirSync(d).map(x => join(d, x)); } catch { return []; } };
-  const candidates = [
-    ...['/usr/lib/jvm', '/Library/Java/JavaVirtualMachines', 'C:/Program Files/Java', 'C:/Program Files/Eclipse Adoptium']
-      .flatMap(jvm).flatMap(d => [d, join(d, 'Contents/Home')]),
-    '/opt/android-studio/jbr', '/usr/local/android-studio/jbr', join(homedir(), 'android-studio/jbr'),
-    '/Applications/Android Studio.app/Contents/jbr/Contents/Home', 'C:/Program Files/Android/Android Studio/jbr',
-  ].filter(d => existsSync(join(d, 'release')) && ok(d)).sort((x, y) => (javaMajor(x) === 21 ? -1 : 0) - (javaMajor(y) === 21 ? -1 : 0));
-  if (candidates.length) { process.env.JAVA_HOME = candidates[0]; console.log(`Using Java ${javaMajor(candidates[0])}: ${candidates[0]}`); }
-  else {
-    console.error('\n✗ Need Java 21 for the Android build (Android Studio bundles Java 25, which Gradle 8 can\'t run).');
-    console.error('  Arch:    sudo pacman -S jdk21-openjdk');
-    console.error('  Ubuntu:  sudo apt install openjdk-21-jdk');
-    console.error('  Windows/Mac: install "Temurin 21" from adoptium.net\n  Then run npm run apk again.\n');
-    process.exit(1);
-  }
-}
+ensureJava();
 if (!existsSync(android)) { console.error('No android/ folder yet. Run first:  npm run android:init'); process.exit(1); }
 // a Play build only from code that passes: the unit tests and the translation check (the website deploy also runs
 // the browser tests on every push). Skip with: npm run release -- --skip-tests

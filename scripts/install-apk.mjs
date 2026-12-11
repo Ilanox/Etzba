@@ -6,7 +6,8 @@ import { adb, requirePhone } from './adb.mjs';
 
 const version = pkg.version;
 const release = process.argv[2] === 'release';
-const apk = join(root, release ? `etzba-${version}.apk` : 'etzba.apk');
+const given = process.argv[2]?.endsWith('.apk') ? process.argv[2] : null;   // a file, e.g. from npm run github-release
+const apk = given || join(root, release ? `etzba-${version}.apk` : 'etzba.apk');
 if (!existsSync(apk)) { console.error(`No ${apk.split('/').pop()} yet. Run: npm run ${release ? 'release' : 'apk'}`); process.exit(1); }
 requirePhone();
 

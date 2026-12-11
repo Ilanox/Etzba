@@ -95,7 +95,9 @@ GitHub Release (`v<version>-b<build>`, build numbers from 10001) with the APK an
 latest release on start (at most every 6 hours) and in Settings → עדכונים, downloads the APK, checks the hash, and opens
 Android's installer; the phone asks once to allow installs from Etzba. Data stays, as with any update.
 
-Once, before the first run: add the key as secrets (how, at the top of `.github/workflows/apk.yml`). The Play build
+Once, before the first run: add the key as secrets (how, at the top of `.github/workflows/apk.yml`). Or, without
+putting the key on GitHub: `npm run github-release` on the computer makes the same release (needs `gh auth login`
+and the commit pushed; `-- --notes="line one|line two"` for what's new). The Play build
 never gets the updater or the install permission (Play forbids both); it comes from Play. Play installs are re-signed by
 Google, so a phone moves between the two only by uninstalling (back up first).
 

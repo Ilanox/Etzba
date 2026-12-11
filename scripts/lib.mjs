@@ -1,6 +1,6 @@
 // Shared by the scripts: paths, the app version, running commands, and where the Android SDK is.
 import { spawnSync, execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,3 +40,28 @@ export function stampBuild(file, commit = git('rev-parse', '--short=7', 'HEAD') 
   writeFileSync(file, s);
 }
 const git = (...args) => { try { return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim(); } catch { return ''; } };
+
+/** Finds Java 17 to 24 for the Android build (Gradle 8 can't run newer), and stops with how to install it if there is none. */
+const javaMajor = home => {
+  try { const m = /JAVA_VERSION="(\d+)/.exec(readFileSync(join(home, 'release'), 'utf8')); return m ? +m[1] : 0; } catch { return 0; }
+};
+const ok = home => { const v = javaMajor(home); return v >= 17 && v <= 24; };
+export function ensureJava() {
+  if (!process.env.JAVA_HOME || !ok(process.env.JAVA_HOME)) {
+    const jvm = d => { try { return readdirSync(d).map(x => join(d, x)); } catch { return []; } };
+    const candidates = [
+      ...['/usr/lib/jvm', '/Library/Java/JavaVirtualMachines', 'C:/Program Files/Java', 'C:/Program Files/Eclipse Adoptium']
+        .flatMap(jvm).flatMap(d => [d, join(d, 'Contents/Home')]),
+      '/opt/android-studio/jbr', '/usr/local/android-studio/jbr', join(homedir(), 'android-studio/jbr'),
+      '/Applications/Android Studio.app/Contents/jbr/Contents/Home', 'C:/Program Files/Android/Android Studio/jbr',
+    ].filter(d => existsSync(join(d, 'release')) && ok(d)).sort((x, y) => (javaMajor(x) === 21 ? -1 : 0) - (javaMajor(y) === 21 ? -1 : 0));
+    if (candidates.length) { process.env.JAVA_HOME = candidates[0]; console.log(`Using Java ${javaMajor(candidates[0])}: ${candidates[0]}`); }
+    else {
+      console.error('\n✗ Need Java 21 for the Android build (Android Studio bundles Java 25, which Gradle 8 can\'t run).');
+      console.error('  Arch:    sudo pacman -S jdk21-openjdk');
+      console.error('  Ubuntu:  sudo apt install openjdk-21-jdk');
+      console.error('  Windows/Mac: install "Temurin 21" from adoptium.net\n  Then run the command again.\n');
+      process.exit(1);
+    }
+  }
+}
