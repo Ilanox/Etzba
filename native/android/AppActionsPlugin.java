@@ -92,7 +92,10 @@ public class AppActionsPlugin extends Plugin {
     @PluginMethod
     public void updateWidget(PluginCall call) {
         try {
-            SharedPreferences.Editor e = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+            SharedPreferences prev = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            boolean shiftChanged = prev.getBoolean("active", false) != Boolean.TRUE.equals(call.getBoolean("active", false))
+                || prev.getLong("start", 0L) != call.getLong("start", 0L);
+            SharedPreferences.Editor e = prev.edit();
             e.putBoolean("active", Boolean.TRUE.equals(call.getBoolean("active", false)));
             e.putLong("start", call.getLong("start", 0L));
             e.putString("job", call.getString("job", ""));
@@ -107,9 +110,24 @@ public class AppActionsPlugin extends Plugin {
             e.putString("labels", l != null ? l.toString() : "{}");
             e.apply();
             EtzbaWidget.refresh(getContext());
+            // the running shift is part of what Kupa and Stack read (HandfulShare, live)
+            if (shiftChanged) HandfulShare.changed(getContext());
             call.resolve();
         } catch (Exception ex) {
             call.reject("widget: " + ex.getMessage());
+        }
+    }
+
+    /** Saves what Kupa and Stack may read (js/share.js) and tells them it changed. */
+    @PluginMethod
+    public void updateShare(PluginCall call) {
+        String json = call.getString("json", "");
+        if (json == null || json.isEmpty() || json.length() > 4_000_000) { call.reject("share: empty or too big"); return; }
+        try {
+            HandfulShare.write(getContext(), json);
+            call.resolve();
+        } catch (Exception ex) {
+            call.reject("share: " + ex.getMessage());
         }
     }
 }
