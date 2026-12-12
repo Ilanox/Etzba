@@ -108,11 +108,12 @@ public class HandfulShare extends ContentProvider {
         MatrixCursor c;
         switch (PATHS.match(uri)) {
             case MONTHS: {
-                c = new MatrixCursor(new String[] { "month", "gross", "net", "hours", "shifts" });
+                c = new MatrixCursor(new String[] { "month", "gross", "net", "hours", "shifts", "expected_gross", "expected_net" });
                 JSONArray a = arr(d, "months");
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject m = a.optJSONObject(i); if (m == null) continue;
-                    c.addRow(new Object[] { m.optString("month"), m.optDouble("gross", 0), m.optDouble("net", 0), m.optDouble("hours", 0), m.optInt("shifts", 0) });
+                    double g = m.optDouble("gross", 0), n = m.optDouble("net", 0);
+                    c.addRow(new Object[] { m.optString("month"), g, n, m.optDouble("hours", 0), m.optInt("shifts", 0), m.optDouble("expectedGross", g), m.optDouble("expectedNet", n) });
                 }
                 break;
             }
@@ -137,13 +138,13 @@ public class HandfulShare extends ContentProvider {
                 break;
             }
             case UPCOMING: {
-                c = new MatrixCursor(new String[] { "start", "end", "job_id", "job" });
+                c = new MatrixCursor(new String[] { "start", "end", "job_id", "job", "hours", "pay", "net" });
                 JSONArray a = arr(d, "upcoming"); long now = System.currentTimeMillis();
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject x = a.optJSONObject(i); if (x == null) continue;
                     long end = x.optLong("end", 0L), start = x.optLong("start", 0L);
                     if ((end > 0 ? end : start) <= now) continue;   // passed since the app last saved
-                    c.addRow(new Object[] { start, end, x.optString("jobId"), x.optString("job") });
+                    c.addRow(new Object[] { start, end, x.optString("jobId"), x.optString("job"), x.optDouble("hours", 0), x.optDouble("pay", 0), x.optDouble("net", 0) });
                 }
                 break;
             }

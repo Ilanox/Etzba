@@ -26,13 +26,13 @@ Authority `com.edvinstudios.etzba.handful`. The reading app needs this in its ma
 
 | URI | One row per | Columns |
 |---|---|---|
-| `content://com.edvinstudios.etzba.handful/months` | month with shifts, last 24 months, oldest first | `month` (yyyy-mm), `gross`, `net`, `hours`, `shifts` |
+| `content://com.edvinstudios.etzba.handful/months` | month with shifts or planned shifts, last 24 months and the months ahead, oldest first | `month` (yyyy-mm), `gross`, `net`, `hours`, `shifts`, `expected_gross`, `expected_net` (with the planned shifts added) |
 | `…/live` | always one row | `active` (1/0), `start` (ms), `job`, `rate` (₪ an hour), `hours`, `earned` (₪ so far) |
-| `…/upcoming` | planned shift that hasn't ended, soonest first | `start` (ms), `end` (ms, 0 if none), `job_id`, `job` |
+| `…/upcoming` | planned shift that hasn't ended, soonest first | `start` (ms), `end` (ms, 0 if none), `job_id`, `job`, `hours`, `pay` (₪ gross), `net` (₪ it adds to the month's net) |
 | `…/shifts` | shift in the last 24 months, newest first (up to 2000) | `id`, `start` (ms), `end` (ms), `job_id`, `job`, `hours`, `pay` (₪ gross) |
 | `…/meta` | always one row | `version`, `updated` (ms), `currency` (ILS), `net` (1 when the person sees net pay in Etzba) |
 
-`net` is Etzba's estimate (income tax, National Insurance, health tax, pension), the same number the app shows. `live` is worked out when asked, so `earned` is up to the minute.
+`net` is Etzba's estimate (income tax, National Insurance, health tax, pension), the same number the app shows. `live` is worked out when asked, so `earned` is up to the minute. A planned shift is paid out like a real one, with the week's other shifts counted for overtime; one with no end time pays 0.
 
 ```kotlin
 contentResolver.query(Uri.parse("content://com.edvinstudios.etzba.handful/months"), null, null, null, null)?.use { c ->
