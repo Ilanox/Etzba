@@ -251,10 +251,16 @@ export function openJobSheet(job, isNew) {
       closeSheet(); commit(); toast('נשמר');
     };
     $('#j-del', root) && ($('#j-del', root).onclick = () => confirmBtn($('#j-del', root), 'ללחוץ שוב (המשמרות יעברו לעבודה אחרת)', () => {
+      // the shifts, planned shifts and running shift go to another job with a clock: military service has no shifts
+      const to = S.jobs.find(x => x.id !== j.id && x.kind !== 'army');
+      const has = S.shifts.some(s => s.jobId === j.id) || S.plans.some(x => x.jobId === j.id) || S.active?.jobId === j.id;
+      if (!to && has) { toast('אין מקום עבודה אחר שהמשמרות יעברו אליו. אפשר להוסיף אחד ואז למחוק'); return; }
       S.jobs = S.jobs.filter(x => x.id !== j.id);
-      S.shifts.forEach(s => { if (s.jobId === j.id) s.jobId = S.jobs[0].id; });
-      if (S.active?.jobId === j.id) S.active.jobId = S.jobs[0].id;
-      if (S.settings.lastJob === j.id) S.settings.lastJob = S.jobs[0].id;
+      const into = (to || S.jobs[0]).id;
+      S.shifts.forEach(s => { if (s.jobId === j.id) s.jobId = into; });
+      S.plans.forEach(x => { if (x.jobId === j.id) x.jobId = into; });
+      if (S.active?.jobId === j.id) S.active.jobId = into;
+      if (S.settings.lastJob === j.id) S.settings.lastJob = into;
       closeSheet(); commit(); toast('נמחק');
     }));
   });
