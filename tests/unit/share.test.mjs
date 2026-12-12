@@ -29,6 +29,11 @@ test('share: months, shifts and upcoming shifts in the documented shape', async 
   assert.deepEqual(o.shifts.map(s => s.id), ['b', 'a'], 'newest first, nothing older than 24 months');
   assert.equal(o.shifts[1].hours, 8); assert.ok(o.shifts[1].pay > 0); assert.equal(o.shifts[0].job, S.jobs[0].name);
   assert.deepEqual(o.upcoming.map(x => x.start), [+new Date('2026-12-20T08:00:00+02:00')], 'only what has not passed');
+  const up = o.upcoming[0], dec = o.months.find(m => m.month === '2026-12'), nov = o.months.find(m => m.month === '2026-11');
+  assert.equal(up.hours, 8); assert.ok(up.pay > 0 && up.net > 0 && up.net < up.pay, 'a planned shift is paid like a worked one');
+  assert.equal(dec.expectedGross, Math.round((dec.gross + up.pay) * 100) / 100);
+  assert.ok(Math.abs(dec.expectedNet - dec.net - up.net) < 0.02, 'the shift\'s net is what it adds to the month');
+  assert.equal(nov.expectedGross, nov.gross); assert.equal(nov.expectedNet, nov.net);
 });
 
 test('share: Android serves only the Handful apps, each by its signing key', () => {
