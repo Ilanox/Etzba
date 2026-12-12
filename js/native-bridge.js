@@ -20,8 +20,11 @@ function P(name) {
   return p ? (plugins[name] = p) : null;
 }
 const withP = (name, fn) => loaded.then(() => { const p = P(name); return p ? fn(p) : undefined; });
-/** A native plugin by name, once the bridge is ready (null on the web or when the build doesn't have it). */
-export const plugin = name => loaded.then(() => P(name));
+/**
+ * Runs fn(plugin) once the bridge is ready (undefined on the web or when the build doesn't have it). Never hand a
+ * plugin itself out of a promise: Capacitor's plugin objects answer every property, "then" too, so awaiting one fails.
+ */
+export const usePlugin = (name, fn) => withP(name, fn);
 
 export async function saveFile(name, text) {
   await loaded;

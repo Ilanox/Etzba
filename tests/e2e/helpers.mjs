@@ -25,7 +25,8 @@ export function setup() {
 export const MOCK = ({ plugins }) => {
   window.__calls = []; const L = {};
   const mk = n => new Proxy({}, { get: (t, k) => {
-    if (k === 'then') return undefined;
+    // like Capacitor's: a plugin object answers "then" too, so awaiting the object itself fails
+    if (k === 'then') return (ok, fail) => fail(new Error(`"${n}.then()" is not implemented on android`));
     if (k === 'addListener') return (e, cb) => { (L[n + ':' + e] ||= []).push(cb); return Promise.resolve({ remove() {} }); };
     return async a => {
       __calls.push({ n, m: String(k), a });
