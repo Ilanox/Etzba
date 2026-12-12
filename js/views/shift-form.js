@@ -1,7 +1,7 @@
 // The add / edit / clock-out form for a shift, and the same form for a future shift, a vacation or a sick day.
 import { $, $$, esc, nm, pad, uid, money, hm, dateKey, sameDay } from '../util.js';
 import { I } from '../svg-icons.js';
-import { S, jobById, place } from '../state.js';
+import { S, jobById, place, clockJobs } from '../state.js';
 import { PAY, weekRegBefore } from '../pay.js';
 import { jobAt, shiftPay } from '../pay-engine.js';
 import { MONTHS, DAY_SHORT, EN } from '../lang.js';
@@ -135,7 +135,7 @@ function formHtml({ sh, mode, T, job, title }) {
         <input class="input num mini" type="number" inputmode="numeric" id="f-pct" value="${+sh.specialPct || 200}" aria-label="אחוז"></div>
       <p class="hint">כל שעה במשמרת הזו משולמת באחוז הזה מהתעריף, בלי שעות נוספות ובלי תוספת שבת. למשל משמרת של 3 שעות שכולה ב־200%.</p>
     </div>
-    ${S.jobs.length > 1 ? `<div class="chips" id="f-jobs">${S.jobs.map(j => `<button type="button" class="chip" data-j="${j.id}"><span class="dot" style="background:${j.color}"></span>${nm(j.name)}</button>`).join('')}</div>` : ''}
+    ${clockJobs().length > 1 ? `<div class="chips" id="f-jobs">${clockJobs().map(j => `<button type="button" class="chip" data-j="${j.id}"><span class="dot" style="background:${j.color}"></span>${nm(j.name)}</button>`).join('')}</div>` : ''}
     <h3>יום</h3>
     <div class="daystrip" id="f-days">${dayStrip(T)}</div>
     <div id="f-leave" class="hidden">

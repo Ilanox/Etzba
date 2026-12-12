@@ -116,6 +116,10 @@ export function save() {
 
 /* ---- lookups ---- */
 export const jobById = id => S.jobs.find(j => j.id === id) || S.jobs[0];
+/** Jobs that have shifts and a clock: everything but regular military service, which is paid by the month. */
+export const clockJobs = () => S.jobs.filter(j => j.kind !== 'army');
+/** The job the clock starts on: the last one used, if it has a clock, or the first that does (null: none does). */
+export const clockJob = () => { const c = clockJobs(); return c.find(j => j.id === S.settings.lastJob) || c[0] || null; };
 export const place = () => ({ city: S.settings.city, candleMin: S.settings.candleMin, havdalahMin: S.settings.havdalahMin });
 
 let IDX = null;

@@ -1,7 +1,7 @@
 // The clock screen: punch in and out, the live shift, today's tiles, planned shifts and the monthly goal.
 import { ridges, I, handAngles } from '../svg-icons.js';
 import { $$, $, nm, esc, tm, pad, money2, money, hm, sameDay, uid, dShort } from '../util.js';
-import { S, jobById, index, place, inWeek } from '../state.js';
+import { S, jobById, index, place, inWeek, clockJobs, clockJob } from '../state.js';
 import { openShiftSheet } from './shift-form.js';
 import { commit, persist, go, view, showMonth, viewY, viewM } from '../nav.js';
 import { toast, announce, buzz, openSheet, closeSheet, openPop, closePop, keepPopQuiet, hideToast } from '../ui.js';
@@ -52,12 +52,12 @@ function setFill(p) {
 /* ---- the screen ---- */
 export function renderHome() {
   const el = $('#v-home');
-  const multi = S.jobs.length > 1;
-  const rj = jobById(S.active?.jobId || S.settings.lastJob) || S.jobs[0], rateUnset = rj && (rj.kind || 'work') === 'work' && !rj.rateOk && +rj.rate === 40;
+  const CJ = clockJobs(), multi = CJ.length > 1, noClock = !CJ.length && !S.active;
+  const rj = S.active ? jobById(S.active.jobId) : clockJob(), rateUnset = rj && (rj.kind || 'work') === 'work' && !rj.rateOk && +rj.rate === 40;
   el.innerHTML = `
     ${rateUnset ? `<div class="card rate-card" id="rateCard"><div class="rc-top"><span class="cell-ic t-orange">${I.coins}</span><span class="grow"><b>השכר לשעה הוא ₪40 לדוגמה</b><small>כדי שהחישובים יהיו נכונים, כדאי לשים את השכר שלך.</small></span></div>
       <div class="nudge"><button class="btn primary" id="rateSet">לעדכן את השכר</button><button class="btn soft" id="rateOk">זה השכר שלי</button></div></div>` : ''}
-    <div class="punch" id="punch" data-phase="idle">
+    <div class="punch${noClock ? ' hidden' : ''}" id="punch" data-phase="idle">
       <button class="punch-btn" id="punchBtn" aria-label="לחיצה להתחלת משמרת">${punchSVG()}</button>
       <div class="punch-time num" id="pTime" aria-hidden="true">00:00:00</div>
       <div class="earn-cap" id="pEarnCap">ברוטו עד עכשיו</div>
@@ -65,9 +65,9 @@ export function renderHome() {
       <div class="punch-label" id="pLabel"></div>
       <button class="punch-edit" id="pEdit" hidden>${I.clockEdit}שינוי שעת הכניסה</button>
       <div id="pTier"></div>
-      ${multi ? `<div class="jobchips" id="jobChips">${S.jobs.map(j => `<button class="chip${j.id === (S.active?.jobId || S.settings.lastJob) ? ' on' : ''}" data-j="${j.id}"><span class="dot" style="background:${j.color}"></span>${nm(j.name)}</button>`).join('')}</div>` : ''}
+      ${multi ? `<div class="jobchips" id="jobChips">${CJ.map(j => `<button class="chip${j.id === (S.active?.jobId || S.settings.lastJob) ? ' on' : ''}" data-j="${j.id}"><span class="dot" style="background:${j.color}"></span>${nm(j.name)}</button>`).join('')}</div>` : ''}
     </div>
-    <div class="tiles" id="tiles"></div>
+    <div class="tiles${noClock ? ' hidden' : ''}" id="tiles"></div>
     <div class="card svc-card" id="svcCard" style="margin-top:12px"></div>
     <div class="card rest-card" id="restCard" style="margin-top:12px"></div>
     <div class="sec"><span>${secIc('list', 'blue')}משמרות אחרונות</span><button id="seeAll">לכל המשמרות</button></div>
@@ -102,7 +102,7 @@ function renderServiceCard() {
     if (isArmy(job) && job.svcStart) {
       const P = serviceProgress(job, now), R = releaseMoney(job, now), mth = serviceMonth(job, now);
       const name = S.jobs.length > 1 ? esc(job.name) : 'שירות סדיר';
-      out.push(L(`${name} · ${TRACKS[job.track] || ''}`, `${money(monthlyOf(job))} בחודש`, mth > 0 ? (P.total ? `חודש ${Math.min(mth, P.total)} מתוך ${P.total}` : `חודש ${mth}`) : 'עוד לא התחיל'));
+      out.push(L(`${name} · ${TRACKS[job.track] || ''}`, payLabel(job), mth > 0 ? (P.total ? `חודש ${Math.min(mth, P.total)} מתוך ${P.total}` : `חודש ${mth}`) : 'עוד לא התחיל'));
       if (P.daysLeft != null && P.daysLeft > 0) out.push(L('עד השחרור', `${P.daysLeft} ימים`));
       if (R.months) out.push(L('מחכה לך אחרי השחרור', `כ־${money(R.total)}`, `פיקדון ${money(R.deposit)} ומענק ${money(R.grant)}, על ${R.months} חודשים`));
     }
@@ -135,7 +135,8 @@ export function tickHome(full) {
   $('#hM')?.setAttribute('transform', `rotate(${m} 50 52)`);
   $('#hH')?.setAttribute('transform', `rotate(${h} 50 52)`);
   punch.classList.toggle('live', !!a);
-  const job = a ? jobAt(jobById(a.jobId), a.start) : jobAt(jobById(S.settings.lastJob), new Date());
+  const cj = a ? jobById(a.jobId) : clockJob(); if (!cj) return;
+  const job = jobAt(cj, a ? a.start : new Date());
   if (a) {
     const st = new Date(a.start), sec = Math.floor(Math.max(0, now - st) / 1000), ms = sec * 1000;
     const mNow = Math.floor(ms / 6e4), wb = weekRegBefore(job, a.start);
@@ -167,7 +168,7 @@ export function tickHome(full) {
     $('#pEdit').hidden = true;
     punch.dataset.phase = 'idle'; setFill(0); tickHome.key = null;
     $('#punchBtn').setAttribute('aria-label', `לא במשמרת. לחיצה להתחלת משמרת · ${job.name}`);
-    $('#pTier').innerHTML = S.jobs.length > 1 ? '' : `<span class="tier plain">${I.briefcase}${nm(job.name)} · ${payLabel(job)}</span>`;
+    $('#pTier').innerHTML = clockJobs().length > 1 ? '' : `<span class="tier plain">${I.briefcase}${nm(job.name)} · ${payLabel(job)}</span>`;
   }
   if (full || now.getSeconds() % 15 === 0) renderTiles(livePay());
 }
@@ -182,7 +183,7 @@ function renderTiles(L) {
     H[new Date(s.start).getDay()] += p.hours;
   }
   if (L) { tH += L.p.hours; tP += L.p.base; if (+weekStart(S.active.start) === ws) H[new Date(S.active.start).getDay()] += L.p.hours; }
-  const wH = H.reduce((x, y) => x + y, 0), lim = jobById(S.settings.lastJob).weeklyLimit || 42, mx = Math.max(10, ...H);
+  const wH = H.reduce((x, y) => x + y, 0), lim = (clockJob() || S.jobs[0]).weeklyLimit || 42, mx = Math.max(10, ...H);
   const M = withLive(monthCalc(now.getFullYear(), now.getMonth()));
   el.innerHTML = `${planCell()}
     <button class="today" id="tcell" type="button" aria-label="איך חושב היום"><small>היום · ברוטו</small><b class="num">${money(tP)}</b><span class="num">${hm(tH)} ש׳</span></button>
@@ -303,7 +304,7 @@ function restDaysLeft(now = new Date()) {
 }
 
 function typicalRestShift(avg, now = new Date()) {
-  const job = jobById(S.settings.lastJob);
+  const job = clockJob() || S.jobs[0];
   if (job.shabbatOn === false && job.chag === false) return null;
   const from = +now - 90 * 864e5, list = [];
   for (const s of S.shifts) {
@@ -394,7 +395,8 @@ function openGoal() {
 export function onPunch() {
   const btn = $('#punchBtn');
   if (!S.active) {
-    const jobId = S.settings.lastJob && S.jobs.some(j => j.id === S.settings.lastJob) ? S.settings.lastJob : S.jobs[0].id;
+    const cj = clockJob(); if (!cj) return toast('בשירות סדיר אין שעון: דמי הקיום מחושבים לפי החודש');
+    const jobId = cj.id;
     S.active = { jobId, start: new Date().toISOString() };
     const plan = planNow(jobId);
     if (plan) { S.plans = S.plans.filter(x => x !== plan); S.active.planned = plan.start; }

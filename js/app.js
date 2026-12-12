@@ -10,7 +10,7 @@ import { LANG } from './lang.js';
 import { view, showMonth, VIEWS, setRenderHooks, go, render, onSave, setSaveFailed, persist } from './nav.js';
 import { applyTheme, startTheme } from './theme.js';
 import { NET, recompute, monthCalc, withLive } from './pay.js';
-import { S, setState, hadLocal, jobById } from './state.js';
+import { S, setState, hadLocal, jobById, clockJob } from './state.js';
 import { $, $$ } from './util.js';
 import { setSpeech, startA11y } from './a11y.js';
 import FEATURES from './features.js';
@@ -70,7 +70,8 @@ $('#fab').innerHTML = I.plus;
 { let lastY = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - lastY) > 6) { $('#fab').classList.toggle('tuck', y > lastY && y > 80); lastY = y; } }, { passive: true }); }
 /** The "new shift" sheet, for the given hours or the job's usual day ending this hour. */
 function newShift(start, end) {
-  const job = jobById(S.settings.lastJob);
+  const job = clockJob();
+  if (!job) return toast('בשירות סדיר אין משמרות: דמי הקיום מחושבים לפי החודש');
   if (!end) { end = new Date(); end.setMinutes(0, 0, 0); start = new Date(+end - Math.round(job.regHours) * 3.6e6); }
   openShiftSheet({ id: null, jobId: job.id, start: start.toISOString(), end: end.toISOString(), breakMin: job.breakMin, bonus: 0, note: '', rest: 'auto' }, 'new');
 }

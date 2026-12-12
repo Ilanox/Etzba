@@ -1,5 +1,5 @@
 // Sick and vacation days: the summary card, adding days, and recuperation pay.
-import { S, jobById } from '../state.js';
+import { S, jobById, clockJobs, clockJob } from '../state.js';
 import { leaveOf, havraaOf } from '../pay.js';
 import { nm, dShort, dFull, money, $, $$, dateKey, uid } from '../util.js';
 import { DAYS, MONTHS } from '../lang.js';
@@ -60,11 +60,11 @@ export function addLeave(jobId, kind, from, n) {
 }
 
 function openLeaveSheet(pre = {}) {
-  let kind = pre.kind || 'sick', jobId = pre.jobId || (S.settings.lastJob && S.jobs.some(j => j.id === S.settings.lastJob) ? S.settings.lastJob : S.jobs[0].id);
+  let kind = pre.kind || 'sick', jobId = pre.jobId || (clockJob() || S.jobs[0]).id;
   const today = new Date(), inView = viewY === today.getFullYear() && viewM === today.getMonth();
   const d0 = pre.date || dateKey(inView ? today : new Date(viewY, viewM, 1));
   openSheet(`<h2>יום מחלה או חופשה</h2><p class="shsub">ימים שלא עבדת ושמשלמים עליהם. כל יום משולם לפי הגדרות העבודה, בדרך כלל שעות של יום × התעריף.</p>
-    ${S.jobs.length > 1 ? `<div class="chips" id="lv-jobs" style="margin-top:14px">${S.jobs.map(j => `<button type="button" class="chip" data-j="${j.id}"><span class="dot" style="background:${j.color}"></span>${nm(j.name)}</button>`).join('')}</div>` : ''}
+    ${clockJobs().length > 1 ? `<div class="chips" id="lv-jobs" style="margin-top:14px">${clockJobs().map(j => `<button type="button" class="chip" data-j="${j.id}"><span class="dot" style="background:${j.color}"></span>${nm(j.name)}</button>`).join('')}</div>` : ''}
     <div class="seg" id="lv-kind" style="margin-top:14px"><button type="button" data-k="sick">מחלה</button><button type="button" data-k="vac">חופשה</button></div>
     <div class="grid2">
       <label class="field"><span>מתאריך</span><input class="input num" type="date" id="lv-date" value="${d0}"></label>

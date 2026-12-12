@@ -1,6 +1,6 @@
 // The home-screen widget: what it shows, sent to Android whenever something changes.
 import * as native from './native-bridge.js';
-import { S, jobById, place } from './state.js';
+import { S, jobById, place, clockJob } from './state.js';
 import { jobAt, shiftPay, rateChanges } from './pay-engine.js';
 import { LANG, MONTHS, EN } from './lang.js';
 import { weekRegBefore, monthCalc } from './pay.js';
@@ -22,7 +22,7 @@ export function cssHex(name) {
 
 export function syncWidget() {
   if (!native.NATIVE) return;
-  const a = S.active, job = a ? jobAt(jobById(a.jobId), a.start) : jobById(S.settings.lastJob);
+  const a = S.active, job = a ? jobAt(jobById(a.jobId), a.start) : (clockJob() || S.jobs[0]);
   let segs = [], thr = job?.regHours || 8.6;
   if (a) {
     const k = JSON.stringify([a.start, a.jobId, LANG, job, place(), S.settings.birth]);

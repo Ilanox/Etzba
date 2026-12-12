@@ -79,7 +79,7 @@ test('developer mode: diagnostics self-test, demo shifts and the problem bar wor
 // pretend answers from the website and GitHub for the developer dashboard
 const sha = 'abc1234def5678';
 const STATUS = { commit: 'abc1234', message: 'Fix', deployed: new Date().toISOString(), tests: { unit: { pass: 84, fail: 0 }, browser: { pass: 31, fail: 0 }, translations: { texts: 753, missing: 0 } },
-  data: { rules: 9, packs: { en: 53 }, early: {} } };
+  data: { rules: 10, packs: { en: 53 }, early: {} } };
 const run = (over = {}) => ({ id: 7, status: 'completed', conclusion: 'success', head_sha: sha, head_commit: { message: 'Fix the widget' }, run_started_at: new Date().toISOString(), html_url: 'https://github.com/x', ...over });
 const jobs = (test = 'success', step = null) => ({ jobs: [
   { name: 'test', status: 'completed', conclusion: test, steps: step ? [{ name: step, status: 'completed', conclusion: 'failure' }] : [] },
@@ -103,7 +103,7 @@ test('dashboard: all good shows green, the test counts and this phone', async ()
   assert.match(await page.locator('#s-dash-sub').innerText(), /הכול תקין/, 'the Settings row says it too');
   const text = await openDash(page);
   assert.match(text, /הכול תקין/); assert.match(text, /84/); assert.match(text, /31/); assert.match(text, /753 טקסטים/);
-  assert.match(text, /כל הדפים נפתחים/); assert.match(text, /v9 \/ v9/);
+  assert.match(text, /כל הדפים נפתחים/); assert.match(text, /v10 \/ v10/);
   assert.ok(!(await page.locator('#tabs [data-v=set]').evaluate(b => b.classList.contains('dot'))), 'no alarm dot');
   assert.deepEqual(errors, []); await ctx.close();
 });

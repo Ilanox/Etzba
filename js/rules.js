@@ -7,17 +7,17 @@ const KEY = 'etzba.rules', CHECKED = 'etzba.rules.checked', DAY = 864e5;
 
 // keep in step with data/rules.json
 export const BUILT_IN = {
-  version: 9,
+  version: 10,
   minWage: [{ from: '2025-04-01', hourly: 34.32 }, { from: '2026-04-01', hourly: 35.40 }],
   elections: [{ date: '2026-10-27', name: 'בחירות לכנסת' }],
   travelMaxDaily: 22.6,
   early: { recap: '2099-12-31' },
   havraa: { 2025: 418, 2026: 451.5 },
   havraaDays: [5, 6, 6, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 9, 9, 9, 9, 10],
-  // military service: monthly pay estimates (Defense Ministry, 2026), release money per month of service (the Ministry's
+  // military service: monthly pay estimates (Defense Ministry, 2026; rear as actually paid in November 2026), release money per month of service (the Ministry's
   // Department for Discharged Soldiers: deposit Aug 2026, grant Oct 2026), reserve duty by day (National Insurance, 2026)
   service: {
-    monthly: { elite: 3568, combat: 2901, support: 2112, rear: 1483 },
+    monthly: { elite: 3568, combat: 2901, support: 2112, rear: 1462.67 },
     deposit: { combat: 1000.08, support: 833.4, rear: 666.72 },
     grant: { combat: 687.61, support: 572.6, rear: 457.58 },
     reserve: { minDaily: 328.76, maxDaily: 1730.33, extraFrom: 32, extraTo: 60, extraDaily: 133.33 },

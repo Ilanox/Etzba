@@ -42,3 +42,31 @@ test('reserve duty: days logged like shifts, paid by the day, counted toward the
   assert.match(card, new RegExp(`מילואים ${y}`)); assert.match(card, /3 ימים · ₪986/); assert.match(card, /עד התוספת ליום[\s\S]*29 ימים/);
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+test('regular service has no clock: home hides it when that is the only job, and other jobs\' pickers leave it out', async () => {
+  const { page, ctx, errors } = await open();
+  const y = new Date().getFullYear();
+  await page.evaluate(y => {
+    const st = JSON.parse(localStorage.getItem('etzba.v1'));
+    Object.assign(st.jobs[0], { kind: 'army', name: 'שירות סדיר', track: 'rear', svcStart: `${y - 1}-08-01`, svcEnd: `${y + 1}-04-01` });
+    localStorage.setItem('etzba.v1', JSON.stringify(st));
+  }, y);
+  await page.reload(); await wait(page, 800);
+  assert.equal(await page.locator('#punch').isVisible(), false, 'no clock');
+  assert.match(await page.locator('#svcCard').innerText(), /1,462\.67 בחודש/);
+  await page.click('[data-v=shifts]'); await wait(page); await page.click('#fab'); await wait(page, 400);
+  assert.equal(await page.locator('#f-save').count(), 0, 'no shift form');
+  // add an ordinary job: the clock comes back, for that job only
+  await page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem('etzba.v1'));
+    st.jobs.push({ ...st.jobs[0], id: 'w2', kind: 'work', name: 'קפה', rate: 40, rateOk: true });
+    localStorage.setItem('etzba.v1', JSON.stringify(st));
+  });
+  await page.reload(); await wait(page, 800);
+  assert.equal(await page.locator('#punch').isVisible(), true);
+  assert.equal(await page.locator('#jobChips').count(), 0, 'one job with a clock: no chooser');
+  await page.click('#punchBtn'); await wait(page, 400);
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem('etzba.v1')));
+  assert.equal(st.active.jobId, 'w2', 'the clock started on the ordinary job');
+  assert.deepEqual(errors, []); await ctx.close();
+});

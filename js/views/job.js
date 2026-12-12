@@ -236,6 +236,7 @@ export function openJobSheet(job, isNew) {
       j.svcStart = day('svcStart'); j.svcEnd = day('svcEnd');
       j.monthly = Math.max(0, +v('monthly').value || 0); j.daily = Math.max(0, +v('daily').value || 0);
       if (j.kind === 'army' && !j.svcStart) return toast('צריך תאריך גיוס, כדי לחשב את החודשים', 'err');
+      if (j.kind === 'army' && (S.active?.jobId === j.id || S.shifts.some(s => s.jobId === j.id))) return toast('יש משמרות בעבודה הזו. לשירות סדיר כדאי להוסיף מקום עבודה חדש', 'err');
       if (j.kind === 'army' && j.svcEnd && j.svcEnd <= j.svcStart) return toast('תאריך השחרור צריך להיות אחרי הגיוס', 'err');
       j.rateOk = true;
       j.fixedStart = { day: +v('fsDay').value, time: v('fsTime').value || '16:00' };
@@ -245,7 +246,8 @@ export function openJobSheet(job, isNew) {
       if (old && rulesChanged(old, j) && S.shifts.some(s => s.jobId === j.id)) return openApplyFrom(old, j);
       const i = S.jobs.findIndex(x => x.id === j.id);
       if (i >= 0) S.jobs[i] = j; else S.jobs.push(j);
-      if (isNew) S.settings.lastJob = j.id;
+      if (isNew && j.kind !== 'army') S.settings.lastJob = j.id;
+      if (j.kind === 'army' && S.settings.lastJob === j.id) S.settings.lastJob = (S.jobs.find(x => x.kind !== 'army') || j).id;
       closeSheet(); commit(); toast('נשמר');
     };
     $('#j-del', root) && ($('#j-del', root).onclick = () => confirmBtn($('#j-del', root), 'ללחוץ שוב (המשמרות יעברו לעבודה אחרת)', () => {

@@ -17,7 +17,7 @@ test('regular service: the month\'s pay by days served, the track\'s estimate un
   assert.equal(S.armyMonth(army, 2025, 1), 0, 'before enlistment');
   assert.equal(S.armyMonth(army, 2027, 11), 0, 'after release');
   assert.equal(S.armyMonth({ ...army, monthly: 3100 }, 2026, 11), 3100, 'the amount typed in wins');
-  assert.equal(S.armyMonth({ ...army, track: 'rear' }, 2026, 11), 1483);
+  assert.equal(S.armyMonth({ ...army, track: 'rear' }, 2026, 11), 1462.67);
   assert.equal(S.armyMonth({ ...army, svcStart: '' }, 2026, 11), 0);
 });
 
