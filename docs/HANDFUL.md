@@ -48,6 +48,15 @@ contentResolver.query(Uri.parse("content://com.edvinstudios.etzba.handful/months
 - Etzba sends `com.edvinstudios.etzba.HANDFUL_CHANGED` to each trusted app (by package) when the data changes and when a shift starts or ends. Register a receiver for it in the manifest.
 - Or register a `ContentObserver` on `content://com.edvinstudios.etzba.handful` while the app is open.
 
+## Stack's widget tile
+
+Stack shows Etzba's own widget as its Etzba tile. Both ways go through the provider, so each side knows who it talks to:
+
+- `call("stack_request", null, extras)` with `sizes` ("WIDE,SMALL") and `theme` (Stack's colours as JSON): which sizes and colours Stack shows the widget in.
+- `call("stack_feed", null, null)` returns a Bundle with `views_<SIZE>` (a `RemoteViews` per size).
+
+Only Stack may make these calls. Etzba sends `com.edvinstudios.stack.FEED` (with `source=etzba` and nothing else) to Stack, and only to the real Stack, when the widget changes, and Stack fetches it with `stack_feed`. Before, Stack asked with a broadcast any app could send, and Etzba sent the widget itself in the broadcast.
+
 ## Changing the format
 
 Only add columns and paths. When something existing has to change, raise `V` in `js/share.js` and keep the old columns until Kupa and Stack have moved on.
