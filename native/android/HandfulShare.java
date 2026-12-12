@@ -11,6 +11,7 @@ import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Build;
 import android.os.Process;
 
@@ -29,6 +30,7 @@ import java.io.ByteArrayOutputStream;
  * that takes the same package name gets nothing. The format is in docs/HANDFUL.md.
  *
  * content://com.edvinstudios.etzba.handful/months | live | upcoming | shifts | meta
+ * Stack also calls stack_request (the sizes and colours it shows the widget in) and stack_feed (the widget itself).
  */
 public class HandfulShare extends ContentProvider {
     static final String AUTHORITY = "com.edvinstudios.etzba.handful";
@@ -90,14 +92,39 @@ public class HandfulShare extends ContentProvider {
     }
 
     /** Etzba itself (the on-device tests) or a trusted app, checked by the caller's uid, not by what it says it is. */
-    private boolean allowed() {
+    private boolean allowed() { return caller(null); }
+
+    /** Whether the caller is the trusted app pkg (any trusted app when null), or Etzba itself. */
+    private boolean caller(String pkg) {
         Context ctx = getContext(); if (ctx == null) return false;
         int uid = Binder.getCallingUid();
         if (uid == Process.myUid()) return true;
         String[] pkgs = ctx.getPackageManager().getPackagesForUid(uid);
         if (pkgs == null) return false;
-        for (String p : pkgs) for (String[] t : TRUSTED) if (t[0].equals(p) && signedBy(ctx, p, t[1])) return true;
+        for (String p : pkgs) for (String[] t : TRUSTED) if (t[0].equals(p) && (pkg == null || pkg.equals(p)) && signedBy(ctx, p, t[1])) return true;
         return false;
+    }
+
+    /** Stack's two calls. The widget classes are only in builds with the widget, so they are reached by name. */
+    @Override
+    public Bundle call(String method, String arg, Bundle extras) {
+        if (!"stack_request".equals(method) && !"stack_feed".equals(method)) return null;
+        if (!caller("com.edvinstudios.stack")) throw new SecurityException("only Stack");
+        Context ctx = getContext();
+        try {
+            String pkg = HandfulShare.class.getPackage().getName();
+            if ("stack_request".equals(method)) {
+                Class.forName(pkg + ".StackRequest").getDeclaredMethod("handle", Context.class, String.class, String.class)
+                    .invoke(null, ctx, extras != null ? extras.getString("sizes") : null, extras != null ? extras.getString("theme") : null);
+                return new Bundle();
+            }
+            return (Bundle) Class.forName(pkg + ".StackLink").getDeclaredMethod("feed", Context.class).invoke(null, ctx);
+        } catch (ClassNotFoundException e) {
+            return null;   // a build without the widget
+        } catch (Exception e) {
+            android.util.Log.w("Etzba", "stack " + method + " failed", e);
+            return null;
+        }
     }
 
     @Override

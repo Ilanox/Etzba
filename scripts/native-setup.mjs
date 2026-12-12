@@ -113,12 +113,9 @@ function manifest(app) {
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/etzba_widget_info" />
         </receiver>`, WIDGET);
-  // Stack, the app that combines widgets, shows this widget: it asks for it here, and Etzba sends it there
-  block('stack', `        <receiver android:name=".StackRequest" android:exported="true">
-            <intent-filter>
-                <action android:name="com.edvinstudios.etzba.STACK_REQUEST" />
-            </intent-filter>
-        </receiver>`, WIDGET);
+  // Stack, the app that combines widgets, shows this widget. It used to ask for it here, open to any app; it now asks
+  // through HandfulShare, which checks Stack's signing key, so the old open door is taken out of the manifest
+  block('stack', '', false);
   // the Handful apps (Kupa, Stack) read Etzba's data here; HandfulShare checks each one's signing key
   block('handful', `        <provider android:name=".HandfulShare" android:authorities="com.edvinstudios.etzba.handful" android:exported="true" />`, true);
   // so Etzba can see Kupa and Stack: to check their keys and to tell them when the data changes
