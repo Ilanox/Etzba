@@ -4,6 +4,7 @@ import { setAgeOf, computeAll, shiftPay, holidayPayDays, TIERS, MIN_WAGE_HOURLY,
 import { balances, dayValue, sickShares, runStarts, havraa, setYoungInYear } from './leave.js';
 import { rules } from './rules.js';
 import { pad } from './util.js';
+import { armyMonth, isArmy } from './service.js';
 import { S, jobById, place, MEMO, invalidate, index, inMonth, inWeek } from './state.js';
 
 /** Whether net pay is shown (it can be turned off). */
@@ -122,10 +123,16 @@ export function withLive(M) {
   const L = livePay(); if (!L) return M;
   const st = new Date(S.active.start); if (st.getFullYear() !== M.y || st.getMonth() !== M.m) return M;
   const gross = M.gross + L.p.base;
-  return { ...M, gross, hours: M.hours + L.p.hours, live: L, net: grossToNet(gross, netOpts(M.y, M.m), taxFor(M.y)) };
+  return { ...M, gross, hours: M.hours + L.p.hours, live: L, net: netOf(gross, M.untaxed || 0, M.y, M.m) };
 }
 
-const emptyJob = job => ({ job, hours: 0, b: {}, money: {}, travel: 0, travelDays: 0, bonus: 0, tips: 0, tipsOwn: 0, tipsOver: 0, count: 0, holiday: 0, holDays: [], sick: 0, sickDays: 0, vac: 0, vacDays: 0 });
+/** Net for a month's gross, with the untaxed part (regular-service pay) added on top of the taxed rest. */
+export function netOf(gross, untaxed, y, m) {
+  const n = grossToNet(gross - untaxed, netOpts(y, m), taxFor(y));
+  return untaxed ? { ...n, gross, net: n.net + untaxed, untaxed } : n;
+}
+
+const emptyJob = job => ({ job, army: 0, reserve: 0, reserveDays: 0, hours: 0, b: {}, money: {}, travel: 0, travelDays: 0, bonus: 0, tips: 0, tipsOwn: 0, tipsOver: 0, count: 0, holiday: 0, holDays: [], sick: 0, sickDays: 0, vac: 0, vacDays: 0 });
 
 function calcMonth(y, m) {
   const monthEnd = new Date(y, m + 1, 0, 23, 59);
@@ -139,13 +146,23 @@ function calcMonth(y, m) {
     const J = entry(jobById(s.jobId));
     J.hours += p.hours; J.travel += p.travel; J.bonus += p.bonus; J.tips += p.tips; J.count++;
     if (p.travel) J.travelDays++;
+    if (p.reserve) { J.reserve += p.base; J.reserveDays += p.days; }
     gross += p.pay; hours += p.hours;
     if (p.tipsInPay) J.tipsOver += p.pay - p.base - p.travel - p.bonus; else J.tipsOwn += p.tips;
     for (const k of TIERS) { J.b[k] = (J.b[k] || 0) + p.b[k]; J.money[k] = (J.money[k] || 0) + p.money[k]; }
   }
 
+  // regular military service: a monthly payment for the days of the month inside the service, not taxed
+  let untaxed = 0;
+  for (const job0 of S.jobs) {
+    if (!isArmy(job0)) continue;
+    const amt = armyMonth(job0, y, m); if (!amt) continue;
+    entry(job0).army = amt; gross += amt; untaxed += amt;
+  }
+
   // holiday pay, for jobs that pay it
   for (const job0 of S.jobs) {
+    if (job0.kind === 'army' || job0.kind === 'reserve') continue;
     const days = holidayPayDays(y, m, { ...job0, holidayPay: true }).filter(h => jobAt(job0, h.date).holidayPay);
     if (!days.length) continue;
     const J = entry(job0);
@@ -183,8 +200,8 @@ function calcMonth(y, m) {
 
   let tipsOwn = 0;
   for (const J of per.values()) {
-    J.total = Object.values(J.money).reduce((a, b) => a + b, 0) + J.travel + J.bonus + J.holiday + J.tipsOver + J.sick + J.vac + J.havraa;
+    J.total = Object.values(J.money).reduce((a, b) => a + b, 0) + J.travel + J.bonus + J.holiday + J.tipsOver + J.sick + J.vac + J.havraa + J.army + J.reserve;
     tipsOwn += J.tipsOwn;
   }
-  return { y, m, shifts, absent, absPay, perJob: [...per.values()], gross, hours, net: grossToNet(gross, netOpts(y, m), taxFor(y)), tipsOwn };
+  return { y, m, shifts, absent, absPay, perJob: [...per.values()], gross, hours, untaxed, net: netOf(gross, untaxed, y, m), tipsOwn };
 }

@@ -1,4 +1,4 @@
-import { setElectionDays, setMinWage } from './pay-engine.js';
+import { setElectionDays, setMinWage, setReserveMin } from './pay-engine.js';
 import { setTaxTables } from './net-pay.js';
 import * as dbg from './diagnostics.js';
 
@@ -7,13 +7,21 @@ const KEY = 'etzba.rules', CHECKED = 'etzba.rules.checked', DAY = 864e5;
 
 // keep in step with data/rules.json
 export const BUILT_IN = {
-  version: 8,
+  version: 9,
   minWage: [{ from: '2025-04-01', hourly: 34.32 }, { from: '2026-04-01', hourly: 35.40 }],
   elections: [{ date: '2026-10-27', name: 'בחירות לכנסת' }],
   travelMaxDaily: 22.6,
   early: { recap: '2099-12-31' },
   havraa: { 2025: 418, 2026: 451.5 },
   havraaDays: [5, 6, 6, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 9, 9, 9, 9, 10],
+  // military service: monthly pay estimates (Defense Ministry, 2026), release money per month of service (the Ministry's
+  // Department for Discharged Soldiers: deposit Aug 2026, grant Oct 2026), reserve duty by day (National Insurance, 2026)
+  service: {
+    monthly: { elite: 3568, combat: 2901, support: 2112, rear: 1483 },
+    deposit: { combat: 1000.08, support: 833.4, rear: 666.72 },
+    grant: { combat: 687.61, support: 572.6, rear: 457.58 },
+    reserve: { minDaily: 328.76, maxDaily: 1730.33, extraFrom: 32, extraTo: 60, extraDaily: 133.33 },
+  },
   tax: {
     2026: {
       brackets: [[7010, .10], [10060, .14], [19000, .20], [25100, .31], [46690, .35], [null, .47]],
@@ -43,6 +51,10 @@ export function validate(r) {
     for (const k of ['pointValue', 'blLow', 'blMax']) if (!num(t[k], 1, 1e6)) throw new Error(k + ' ' + y);
     for (const k of ['niLow', 'niHigh', 'hLow', 'hHigh', 'erLow', 'erHigh', 'surtaxRate']) if (!num(t[k], 0, .3)) throw new Error(k + ' ' + y);
   }
+  if (r.service) {
+    const s = r.service, all = o => o && typeof o === 'object' && Object.values(o).every(v => num(v, 1, 20000));
+    if (!all(s.monthly) || !all(s.deposit) || !all(s.grant) || !all(s.reserve)) throw new Error('service');
+  }
   return r;
 }
 
@@ -52,6 +64,7 @@ export function apply(r) {
   const wage = [...r.minWage].sort((a, b) => a.from < b.from ? -1 : 1).filter(m => m.from <= today).pop() || r.minWage[0];
   setMinWage(wage.hourly);
   setElectionDays(r.elections.map(e => e.date));
+  setReserveMin((r.service || BUILT_IN.service).reserve.minDaily);
   setTaxTables(Object.fromEntries(Object.entries(r.tax).map(([y, t]) => [y, { ...t, brackets: t.brackets.map(([c, rate]) => [c === null ? Infinity : c, rate]) }])));
 }
 

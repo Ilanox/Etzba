@@ -1,6 +1,6 @@
 {
-  "version": 8,
-  "updated": "2026-11-19",
+  "version": 9,
+  "updated": "2026-12-12",
   "note": "Yearly figures for אצבע. The app ships with this file built in and works offline; when online it fetches the newest copy from GitHub Pages. Edit, bump version, push.",
   "pending2027": "Brackets, credit-point value and the surtax threshold stay frozen through 2027 (Economic Efficiency Law 2025, freeze 2025-2027), so they match 2026. Update in January 2027: blLow (National Insurance reduced band, CPI-linked on 1 January 2026-2028), blMax (maximum insurable income), and travelMaxDaily, havraa 2027 and minWage when published.",
   "minWage": [
@@ -14,6 +14,13 @@
   "early": { "recap": "2099-12-31" },
   "havraa": { "2025": 418, "2026": 451.5 },
   "havraaDays": [5, 6, 6, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 9, 9, 9, 9, 10],
+  "serviceNote": "Military service. monthly: regular-service pay by track, Defense Ministry estimate for 2026 (people can type their own). deposit and grant: per month of service at release, by track (elite counts as combat), Department for Discharged Soldiers, Aug and Oct 2026. reserve: reserve-duty pay per day and the extra for days 32 to 60 in a year, National Insurance 2026. All CPI-linked: update each January.",
+  "service": {
+    "monthly": { "elite": 3568, "combat": 2901, "support": 2112, "rear": 1483 },
+    "deposit": { "combat": 1000.08, "support": 833.4, "rear": 666.72 },
+    "grant": { "combat": 687.61, "support": 572.6, "rear": 457.58 },
+    "reserve": { "minDaily": 328.76, "maxDaily": 1730.33, "extraFrom": 32, "extraTo": 60, "extraDaily": 133.33 }
+  },
   "tax": {
     "2026": {
       "brackets": [[7010, 0.10], [10060, 0.14], [19000, 0.20], [25100, 0.31], [46690, 0.35], [null, 0.47]],

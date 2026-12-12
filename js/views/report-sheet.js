@@ -1,5 +1,5 @@
 // The monthly report: choosing what goes in, and building the PDF.
-import { monthCalc, NET, netOpts, PAY } from '../pay.js';
+import { monthCalc, NET, netOpts, PAY, netOf } from '../pay.js';
 import { viewY, viewM } from '../nav.js';
 import { toast, openSheet, closeSheet } from '../ui.js';
 import { S, jobById } from '../state.js';
@@ -13,6 +13,7 @@ import { grossToNet, taxFor } from '../net-pay.js';
 import { drawReport, pagesToPDF } from '../report.js';
 import { deliver } from '../files.js';
 import { report } from '../problems.js';
+import { payLabel } from '../service.js';
 
 export function openReport() {
   const M0 = monthCalc(viewY, viewM);
@@ -48,7 +49,9 @@ async function buildReport(y, m, jobId, withNet) {
   const gross = Js.reduce((a, J) => a + J.total, 0), hours = Js.reduce((a, J) => a + J.hours, 0), tips = Js.reduce((a, J) => a + J.tipsOwn, 0);
   const lines = [];
   for (const J of Js) {
-    if (Js.length > 1) lines.push({ label: J.job.name, value: '', sub: `${T('₪')}${J.job.rate} ${T('לשעה')}` });
+    if (Js.length > 1) lines.push({ label: J.job.name, value: '', sub: T(payLabel(J.job)) });
+    if (J.army) lines.push({ label: T('דמי קיום'), sub: T('לא חייבים במס'), value: money2(J.army) });
+    if (J.reserve) lines.push({ label: T('תגמול מילואים'), sub: `${J.reserveDays} ${T('ימים')}`, value: money2(J.reserve) });
     for (const k of TIERS) if (J.b[k] > 0.004) lines.push({ label: T(tierLabel(k, J.job)), sub: `${hm(J.b[k])} ${T('ש׳')}`, value: money2(J.money[k]) });
     if (J.travel) lines.push({ label: T('נסיעות'), sub: `${J.travelDays} ${T('ימי עבודה')}`, value: money2(J.travel) });
     if (J.bonus) lines.push({ label: T('בונוסים'), value: money2(J.bonus) });
@@ -61,7 +64,7 @@ async function buildReport(y, m, jobId, withNet) {
   lines.push({ label: T('סה״כ ברוטו'), value: money2(gross), strong: true });
   const tiles = [[T('שעות'), hm(hours)], [T('משמרות'), String(shifts.length)], [T('ברוטו'), money(gross)]];
   if (withNet) {
-    const n = grossToNet(gross, netOpts(y, m), taxFor(y));
+    const untaxed = Js.reduce((a, J) => a + (J.army || 0), 0), n = netOf(gross, untaxed, y, m);
     lines.push({ label: T('מס הכנסה, ביטוח לאומי ובריאות'), value: '−' + money2(n.tax + n.ni + n.health), neg: true });
     if (n.pEmp + n.hEmp) lines.push({ label: T('חיסכון לפנסיה'), value: '−' + money2(n.pEmp + n.hEmp), neg: true });
     lines.push({ label: T('נטו משוער'), value: money2(n.net), strong: true });
@@ -87,7 +90,7 @@ async function buildReport(y, m, jobId, withNet) {
     dir: EN ? 'ltr' : 'rtl', font: 'Heebo, "Noto Sans Hebrew", Arial, sans-serif',
     brand: EN ? 'Etzba · אצבע' : 'אצבע',
     title: `${T('דוח שעות ושכר')} · ${MONTHS[m]} ${y}`,
-    subtitle: one ? `${one.name} · ${T('₪')}${jobAt(one, new Date(y, m + 1, 0)).rate} ${T('לשעה')}` : Js.map(J => J.job.name).join(' · '),
+    subtitle: one ? `${one.name} · ${T(payLabel(jobAt(one, new Date(y, m + 1, 0))))}` : Js.map(J => J.job.name).join(' · '),
     tiles, lines,
     cols: [{ title: T('תאריך'), w: .14 }, { title: T('יום'), w: .09 }, { title: T('כניסה'), w: .09 }, { title: T('יציאה'), w: .09 }, { title: T('הפסקה'), w: .10 }, { title: T('שעות'), w: .09 }, { title: T('שכר'), w: .13 }, { title: T('הערות'), w: .27 }],
     rows, total: [T('סה״כ'), '', '', '', '', hm(sumH), money2(sumPay), ''],

@@ -3,6 +3,9 @@ import { restWindows, holidaysOfGregorianYear } from './hebrew-calendar.js';
 
 export let MIN_WAGE_HOURLY = 35.40;
 export function setMinWage(v) { MIN_WAGE_HOURLY = v; }
+/** Reserve duty's minimum pay per day (rules().service.reserve.minDaily). */
+export let RESERVE_MIN_DAILY = 328.76;
+export function setReserveMin(v) { RESERVE_MIN_DAILY = v; PAY_CACHE.clear(); }
 
 export function defaultJob(name = 'עבודה') {
   return {
@@ -39,6 +42,11 @@ export function defaultJob(name = 'עבודה') {
     leaveMode: 'hours',
     leaveHours: 8,
     havraaMode: 'year',
+    kind: 'work',          // 'work' (by the hour), 'army' (regular service, monthly) or 'reserve' (reserve duty, by the day)
+    track: 'combat',       // army: elite, combat, support or rear
+    svcStart: '', svcEnd: '',
+    monthly: 0,            // army: the monthly amount; 0 = the estimate for the track
+    daily: 0,              // reserve: pay per day; 0 = the minimum
   };
 }
 
@@ -66,7 +74,24 @@ function electionWindows(start, end) {
 
 export function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - x.getDay()); return x; }
 
+/** The calendar days a reserve-duty entry covers (into the next morning counts both days). */
+export function reserveDays(sh) {
+  const a = new Date(sh.start), b = new Date(+new Date(sh.end) - 1); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0);
+  return Math.max(1, Math.round((+b - +a) / 864e5) + 1);
+}
+
+/** Reserve duty: paid by the day, whatever the hours; no overtime, Shabbat rates or travel. */
+function reservePay(sh, job) {
+  const total = Math.max(0, Math.round((new Date(sh.end) - new Date(sh.start)) / 6e4)), b = {}, money = {};
+  for (const k of TIERS) { b[k] = 0; money[k] = 0; }
+  const days = reserveDays(sh), daily = +job.daily || RESERVE_MIN_DAILY, base = days * daily, bonus = +sh.bonus || 0;
+  return { hours: total / 60, total: total / 60, b, money, base, travel: 0, bonus, tips: 0, specialPct: 0, tipsInPay: false, topUp: 0, pay: base + bonus, rate: 0,
+    isNight: false, isShort: false, threshold: 0, weeklyOT: false, regUsed: 0, lastKey: 'reg', otOn: false, names: [], restStart: null, otHours: 0, restHours: 0,
+    reserve: true, days, daily };
+}
+
 export function shiftPay(sh, job, place, weekRegBefore = 0) {
+  if (job.kind === 'reserve') return reservePay(sh, job);
   const start = new Date(sh.start), end = new Date(sh.end);
   const total = Math.max(0, Math.round((end - start) / 6e4));
   const brk = Math.min(total, Math.max(0, Math.round(+sh.breakMin || 0)));

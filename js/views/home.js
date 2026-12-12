@@ -19,6 +19,7 @@ import { secIc } from './settings.js';
 import { openJobSheet } from './job.js';
 import { askPersist } from './data.js';
 import { notifLine, planNotifications, notifOn } from '../notifications.js';
+import { payLabel, isArmy, isReserve, TRACKS, serviceProgress, serviceMonth, releaseMoney, monthlyOf, reserveYear, reserveRules, dailyOf } from '../service.js';
 
 /* ---- the fingerprint button ---- */
 function punchSVG() {
@@ -52,7 +53,7 @@ function setFill(p) {
 export function renderHome() {
   const el = $('#v-home');
   const multi = S.jobs.length > 1;
-  const rj = jobById(S.active?.jobId || S.settings.lastJob) || S.jobs[0], rateUnset = rj && !rj.rateOk && +rj.rate === 40;
+  const rj = jobById(S.active?.jobId || S.settings.lastJob) || S.jobs[0], rateUnset = rj && (rj.kind || 'work') === 'work' && !rj.rateOk && +rj.rate === 40;
   el.innerHTML = `
     ${rateUnset ? `<div class="card rate-card" id="rateCard"><div class="rc-top"><span class="cell-ic t-orange">${I.coins}</span><span class="grow"><b>השכר לשעה הוא ₪40 לדוגמה</b><small>כדי שהחישובים יהיו נכונים, כדאי לשים את השכר שלך.</small></span></div>
       <div class="nudge"><button class="btn primary" id="rateSet">לעדכן את השכר</button><button class="btn soft" id="rateOk">זה השכר שלי</button></div></div>` : ''}
@@ -67,6 +68,7 @@ export function renderHome() {
       ${multi ? `<div class="jobchips" id="jobChips">${S.jobs.map(j => `<button class="chip${j.id === (S.active?.jobId || S.settings.lastJob) ? ' on' : ''}" data-j="${j.id}"><span class="dot" style="background:${j.color}"></span>${nm(j.name)}</button>`).join('')}</div>` : ''}
     </div>
     <div class="tiles" id="tiles"></div>
+    <div class="card svc-card" id="svcCard" style="margin-top:12px"></div>
     <div class="card rest-card" id="restCard" style="margin-top:12px"></div>
     <div class="sec"><span>${secIc('list', 'blue')}משמרות אחרונות</span><button id="seeAll">לכל המשמרות</button></div>
     <div class="card" id="recent"></div>`;
@@ -87,7 +89,33 @@ export function renderHome() {
     `<div class="empty" style="padding:28px"><div class="eic">${I.home}</div>עוד אין משמרות.<br>לוחצים על האצבע כשמתחילים לעבוד.</div>`;
   bindRows($('#recent'));
   renderRestCard();
+  renderServiceCard();
   tickHome(true);
+}
+
+/** Regular service and reserve duty: where the service stands, and the money that comes with it. */
+function renderServiceCard() {
+  const el = $('#svcCard'); if (!el) return;
+  const L = (l, v, sub = '') => `<div class="ln"><span class="l">${l}${sub ? `<small>${sub}</small>` : ''}</span><span class="v num">${v}</span></div>`;
+  const now = new Date(), y = now.getFullYear(), out = [];
+  for (const job of S.jobs) {
+    if (isArmy(job) && job.svcStart) {
+      const P = serviceProgress(job, now), R = releaseMoney(job, now), mth = serviceMonth(job, now);
+      const name = S.jobs.length > 1 ? esc(job.name) : 'שירות סדיר';
+      out.push(L(`${name} · ${TRACKS[job.track] || ''}`, `${money(monthlyOf(job))} בחודש`, mth > 0 ? (P.total ? `חודש ${Math.min(mth, P.total)} מתוך ${P.total}` : `חודש ${mth}`) : 'עוד לא התחיל'));
+      if (P.daysLeft != null && P.daysLeft > 0) out.push(L('עד השחרור', `${P.daysLeft} ימים`));
+      if (R.months) out.push(L('מחכה לך אחרי השחרור', `כ־${money(R.total)}`, `פיקדון ${money(R.deposit)} ומענק ${money(R.grant)}, על ${R.months} חודשים`));
+    }
+    if (isReserve(job)) {
+      const Y = reserveYear(job, S.shifts, y), r = reserveRules();
+      if (!Y.days) continue;
+      out.push(L(`מילואים ${y}`, `${Y.days} ימים · ${money(Y.pay)}`, `${money(dailyOf(job))} ליום`));
+      out.push(Y.extraDays ? L(`תוספת על ימים ${r.extraFrom}–${r.extraTo}`, `כ־${money(Y.extra)}`, `${Y.extraDays} ימים, משולם במאי ${y + 1}`)
+        : L(`עד התוספת ליום`, `${Y.toExtra} ימים`, `מהיום ה־${r.extraFrom} בשנה: ₪${r.extraDaily} נוספים ליום`));
+    }
+  }
+  el.innerHTML = out.join('');
+  el.classList.toggle('hidden', !out.length);
 }
 
 export function renderRestCard() {
@@ -139,7 +167,7 @@ export function tickHome(full) {
     $('#pEdit').hidden = true;
     punch.dataset.phase = 'idle'; setFill(0); tickHome.key = null;
     $('#punchBtn').setAttribute('aria-label', `לא במשמרת. לחיצה להתחלת משמרת · ${job.name}`);
-    $('#pTier').innerHTML = S.jobs.length > 1 ? '' : `<span class="tier plain">${I.briefcase}${nm(job.name)} · ₪${job.rate} לשעה</span>`;
+    $('#pTier').innerHTML = S.jobs.length > 1 ? '' : `<span class="tier plain">${I.briefcase}${nm(job.name)} · ${payLabel(job)}</span>`;
   }
   if (full || now.getSeconds() % 15 === 0) renderTiles(livePay());
 }

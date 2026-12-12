@@ -23,6 +23,7 @@ import { VERSION } from '../diagnostics.js';
 import { report } from '../problems.js';
 import { shareApp } from '../files.js';
 import { checkNow, canUpdate } from './update.js';
+import { payLabel } from '../service.js';
 import { setLang } from '../switch-language.js';
 import { openDebug } from './debug.js';
 import { openDashboard, statusDot } from './dashboard.js';
@@ -70,7 +71,7 @@ const sw = (id, on) => `<span class="switch"><input type="checkbox" id="${id}"${
 const jobsSection = st => `
     <div class="sec"><span>${secIc('briefcase', 'blue')}מקומות עבודה</span></div>
     <div class="card">${S.jobs.map(j => `<button class="cell" data-job="${j.id}"><span class="cell-ic" style="color:${j.color}">${I.briefcase}</span>
-      <span class="grow">${nm(j.name)}<div class="sub num">₪${j.rate} לשעה · שבוע של ${j.weekDays} ימים${j.restMode === 'fixed' ? ' · שבת לפי חוזה' : ''}</div></span><span class="chev">${I.chevL}</span></button>`).join('')}
+      <span class="grow">${nm(j.name)}<div class="sub num">${payLabel(j)}${(j.kind || 'work') === 'work' ? ` · שבוע של ${j.weekDays} ימים${j.restMode === 'fixed' ? ' · שבת לפי חוזה' : ''}` : ''}</div></span><span class="chev">${I.chevL}</span></button>`).join('')}
       <button class="cell" id="addJob"><span class="cell-ic">${I.plus}</span><span class="grow" style="color:var(--accent);font-weight:600">הוספת מקום עבודה</span></button></div>`;
 
 /** Themes, and for supporters the widget style and app icon. */

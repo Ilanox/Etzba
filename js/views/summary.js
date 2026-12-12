@@ -53,7 +53,9 @@ function sumMonth(el) {
     </div>
     <div class="sec"><span>${secIc('ot', 'orange')}פירוט שעות ותוספות</span></div>
     ${M.perJob.map(J => `<div class="card">
-      ${S.jobs.length > 1 ? `<div class="ln"><span class="l" style="color:${J.job.color};font-weight:700">${nm(J.job.name)}</span><span class="v num mutedv">₪${J.job.rate} לשעה</span></div>` : ''}
+      ${S.jobs.length > 1 ? `<div class="ln"><span class="l" style="color:${J.job.color};font-weight:700">${nm(J.job.name)}</span><span class="v num mutedv">${J.job.kind === 'army' ? 'שירות סדיר' : J.job.kind === 'reserve' ? 'מילואים' : `₪${J.job.rate} לשעה`}</span></div>` : ''}
+      ${J.army ? L('דמי קיום', money2(J.army), '', 'לא חייבים במס') : ''}
+      ${J.reserve ? L('תגמול מילואים', money2(J.reserve), '', `${J.reserveDays} ימים`) : ''}
       ${TIERS.filter(k => J.b[k] > 0.004).map(k => L(tierLabel(k, J.job), money2(J.money[k]), '', `${hm(J.b[k])} ש׳`)).join('')}
       ${J.travel ? L('נסיעות', money2(J.travel), '', J.travelFull ? `עד התקרה החודשית (במקום ${money2(J.travelFull)})` : `${J.travelDays} ימי עבודה`) : ''}
       ${J.bonus ? L('בונוסים', money2(J.bonus)) : ''}

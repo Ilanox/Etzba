@@ -12,6 +12,7 @@ import { lawVacDays } from '../leave.js';
 import * as native from '../native-bridge.js';
 import { secIc } from './settings.js';
 import { syncGeo } from '../outside.js';
+import { TRACKS, monthlyEstimate, reserveRules } from '../service.js';
 
 export const COLORS = ['#E4572E', '#1E7A4A', '#4B5BD0', '#C98E00', '#1F8F84', '#A1458F', '#5E574C', '#2A6FB0'];
 
@@ -70,6 +71,23 @@ export function openJobSheet(job, isNew) {
     <p class="shsub">כל מקום עבודה שונה. מדליקים רק את התוספות שבאמת משלמים לך, ומשנים את האחוזים לפי החוזה.</p>
     <label class="field"><span>שם</span><input class="input" type="text" data-k="name" value="${esc(j.name)}"></label>
     <div class="field"><span>צבע</span><div class="swatches" id="j-col">${COLORS.map((c, i) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="צבע ${i + 1}"></button>`).join('')}</div></div>
+    <div class="field"><span>סוג</span><div class="seg" id="j-kind"><button type="button" data-kind="work">עבודה</button><button type="button" data-kind="army">שירות סדיר</button><button type="button" data-kind="reserve">מילואים</button></div></div>
+
+    <div id="j-army">
+      <div class="field"><span>מסלול</span><div class="seg wrap" id="j-track">${Object.entries(TRACKS).map(([k, n]) => `<button type="button" data-t="${k}">${n}</button>`).join('')}</div></div>
+      <div class="grid2">
+        <label class="field"><span>גיוס</span><input class="input num" type="date" data-k="svcStart" value="${esc(j.svcStart || '')}"></label>
+        <label class="field"><span>שחרור</span><input class="input num" type="date" data-k="svcEnd" value="${esc(j.svcEnd || '')}"></label>
+      </div>
+      <label class="field"><span class="ih">${secIc('coins', 'green')}דמי קיום בחודש (₪)</span><input class="input num" type="number" step="1" inputmode="decimal" data-k="monthly" value="${+j.monthly || ''}"><p class="hint" id="j-armyhint"></p></label>
+    </div>
+
+    <div id="j-res">
+      <label class="field"><span class="ih">${secIc('coins', 'green')}תגמול ליום (₪)</span><input class="input num" type="number" step="0.01" inputmode="decimal" data-k="daily" value="${+j.daily || ''}" placeholder="${reserveRules().minDaily}"><p class="hint">מביטוח לאומי, לפי ההכנסה שלך לפני המילואים. ריק: המינימום, ₪${reserveRules().minDaily} ליום, שמגיע גם לסטודנטים ולמי שלא עבד.</p></label>
+      <p class="hint">כל יום מילואים נרשם כמו משמרת: יום הגעה ויום שחרור נספרים. מהיום ה־${reserveRules().extraFrom} בשנה ועד ה־${reserveRules().extraTo} מגיעה תוספת של ₪${reserveRules().extraDaily} ליום, שמשולמת במאי של השנה שאחרי.</p>
+    </div>
+
+    <div id="j-work">
     <label class="field"><span class="ih">${secIc('coins', 'green')}שכר לשעה (₪)</span><input class="input num" type="number" step="0.01" inputmode="decimal" data-k="rate" value="${j.rate}"><p class="hint" id="j-minw"></p></label>
 
     <h3 class="ih">${secIc('coffee', 'gray')}הפסקה קבועה</h3>
@@ -134,6 +152,7 @@ export function openJobSheet(job, isNew) {
       <div class="seg" id="j-hav"><button type="button" data-m="year">פעם בשנה</button><button type="button" data-m="month">כל חודש בתלוש</button></div></div>
     <p class="hint">אחרי שנה בעבודה: 5 ימים בשנה ויותר עם הוותק, לפי היקף המשרה. בבחירה של כל חודש, חלק מהם נכנס לשכר של כל חודש.</p>
     </details>
+    </div>
     ${native.geo.available() ? `<h3 class="ih">${secIc('pin', 'orange')}מיקום העבודה</h3>
     <div class="card pad" id="j-place"></div>
     <p class="hint">כשמגיעים לעבודה (אחרי כ־3 דקות במקום) תגיע התראה שמציעה להתחיל משמרת, וכשיוצאים באמצע משמרת, הצעה לסיים אותה. הטלפון עצמו עוקב אחרי האזור, כך שזה כמעט לא צורך סוללה.</p>` : ''}
@@ -145,6 +164,14 @@ export function openJobSheet(job, isNew) {
     const v = k => $(`[data-k=${k}]`, root);
     v('fsDay').value = j.fixedStart.day; v('feDay').value = j.fixedEnd.day; v('shortDay').value = j.shortDay;
     const ui = () => {
+      const kind = j.kind || 'work';
+      $$('#j-kind button', root).forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
+      $$('#j-track button', root).forEach(b => b.classList.toggle('on', b.dataset.t === (j.track || 'combat')));
+      $('#j-army', root).classList.toggle('hidden', kind !== 'army');
+      $('#j-res', root).classList.toggle('hidden', kind !== 'reserve');
+      $('#j-work', root).classList.toggle('hidden', kind !== 'work');
+      v('monthly').placeholder = String(monthlyEstimate(j.track || 'combat'));
+      $('#j-armyhint', root).textContent = `ריק: כ־₪${monthlyEstimate(j.track || 'combat')}, ההערכה של משרד הביטחון ל־2026 במסלול הזה. הסכום שלך מופיע בהודעת התשלום, ועולה בחודש ה־25 ובחודש ה־32: כדאי לעדכן כשהוא משתנה. דמי הקיום לא חייבים במס.`;
       $$('#j-col button', root).forEach(b => b.classList.toggle('on', b.dataset.c === j.color));
       $$('#j-week button', root).forEach(b => b.classList.toggle('on', +b.dataset.w === +j.weekDays));
       $$('#j-rest button', root).forEach(b => b.classList.toggle('on', b.dataset.m === j.restMode));
@@ -180,6 +207,12 @@ export function openJobSheet(job, isNew) {
       const g = k => +$(`[data-r=${k}]`, root).value;
       $('#j-othint', root).textContent = `כלומר: עד ${hm(+v('regHours').value)} ש׳ ביום ${g('reg')}%, אחר כך ${v('ot1Hours').value} שעות ב־${g('ot1')}%, ומשם ${g('ot2')}%.`;
     };
+    $$('#j-kind button', root).forEach(b => b.onclick = () => {
+      j.kind = b.dataset.kind;
+      const n = v('name'); if (!n.value.trim() || ['עבודה', 'שירות סדיר', 'מילואים', 'העבודה שלי'].includes(n.value.trim())) n.value = { work: n.value.trim() || 'עבודה', army: 'שירות סדיר', reserve: 'מילואים' }[j.kind];
+      ui();
+    });
+    $$('#j-track button', root).forEach(b => b.onclick = () => { j.track = b.dataset.t; ui(); });
     $$('#j-col button', root).forEach(b => b.onclick = () => { j.color = b.dataset.c; ui(); });
     $$('#j-rest button', root).forEach(b => b.onclick = () => { j.restMode = b.dataset.m; ui(); });
     $$('#j-brk button', root).forEach(b => b.onclick = () => { j.breakMin = +b.dataset.b; ui(); });
@@ -199,6 +232,11 @@ export function openJobSheet(job, isNew) {
       for (const k of ['rate', 'travel', 'travelMonthCap', 'vacDays', 'leaveHours', 'regHours', 'shortHours', 'shortDay', 'ot1Hours', 'weeklyLimit', 'nightRegHours', 'holidayPayHours']) j[k] = Math.max(0, +v(k).value || 0);
       for (const k of ['otOn', 'shabbatOn', 'chag', 'election', 'holidayPay', 'weeklyRule', 'nightRule', 'tipsOn']) j[k] = v(k).checked;
       j.startDate = /^\d{4}-\d{2}-\d{2}$/.test(v('startDate').value) ? v('startDate').value : '';
+      const day = k => /^\d{4}-\d{2}-\d{2}$/.test(v(k).value) ? v(k).value : '';
+      j.svcStart = day('svcStart'); j.svcEnd = day('svcEnd');
+      j.monthly = Math.max(0, +v('monthly').value || 0); j.daily = Math.max(0, +v('daily').value || 0);
+      if (j.kind === 'army' && !j.svcStart) return toast('צריך תאריך גיוס, כדי לחשב את החודשים', 'err');
+      if (j.kind === 'army' && j.svcEnd && j.svcEnd <= j.svcStart) return toast('תאריך השחרור צריך להיות אחרי הגיוס', 'err');
       j.rateOk = true;
       j.fixedStart = { day: +v('fsDay').value, time: v('fsTime').value || '16:00' };
       j.fixedEnd = { day: +v('feDay').value, time: v('feTime').value || '04:00' };
