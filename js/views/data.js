@@ -86,7 +86,7 @@ export function openFileImport(f0) {
         announce(`יובאו ${fresh.length} משמרות`);
         toast(`יובאו ${fresh.length} משמרות`, 'ok', { label: 'ביטול', fn: () => {
           S.shifts = S.shifts.filter(s => s.batch !== batch);
-          if (!job && !S.shifts.some(s => s.jobId === draftJob.id)) { S.jobs = S.jobs.filter(j => j.id !== draftJob.id); S.settings.lastJob = S.jobs[0].id; }
+          if (!job && !S.shifts.some(s => s.jobId === draftJob.id)) { S.jobs = S.jobs.filter(j => j.id !== draftJob.id); S.settings.lastJob = (clockJobs()[0] || S.jobs[0]).id; }
           commit(); toast('הייבוא בוטל'); announce('הייבוא בוטל');
         } });
       };

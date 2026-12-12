@@ -36,7 +36,8 @@ export function appAction({ action, jobId, sig }) {
     else onPunch();
     return;
   }
-  const job = S.jobs.find(j => j.id === jobId); if (!job) return;
+  // military service has no clock: a start for it (from an old widget or a place reminder) is ignored
+  const job = S.jobs.find(j => j.id === jobId); if (!job || (job.kind === 'army' && !S.active)) return;
   go('home');
   if (action === 'start' && !S.active) { S.settings.lastJob = job.id; onPunch(); return; }
   if ((action === 'end' || action === 'ask_end') && S.active) { onPunch(); return; }

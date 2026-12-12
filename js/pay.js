@@ -42,7 +42,8 @@ export function netOpts(y, m) {
 
 /** The next Knesset election day as d.m.yyyy, or ''. */
 export function electionDate() {
-  const today = new Date().toISOString().slice(0, 10);
+  // today in Israel's time, not UTC: between midnight and 2–3 at night UTC is still yesterday
+  const n = new Date(), today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   const d = rules().elections.map(e => e.date).sort().find(x => x >= today);
   if (!d) return '';
   const [y, m, dd] = d.split('-').map(Number);

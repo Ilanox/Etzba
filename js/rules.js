@@ -60,7 +60,8 @@ export function validate(r) {
 
 export function apply(r) {
   current = r;
-  const today = new Date().toISOString().slice(0, 10);
+  // today in Israel's time, not UTC: between midnight and 2–3 at night UTC is still yesterday
+  const n = new Date(), today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   const wage = [...r.minWage].sort((a, b) => a.from < b.from ? -1 : 1).filter(m => m.from <= today).pop() || r.minWage[0];
   setMinWage(wage.hourly);
   setElectionDays(r.elections.map(e => e.date));
