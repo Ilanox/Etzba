@@ -383,6 +383,7 @@ export default {
     'תגמול מילואים': 'Reserve-duty pay',
     'בשירות סדיר אין משמרות: דמי הקיום מחושבים לפי החודש': 'Regular service has no shifts: the pay is by the month',
     'בשירות סדיר אין שעון: דמי הקיום מחושבים לפי החודש': 'Regular service has no clock: the pay is by the month',
+    'אין מקום עבודה אחר שהמשמרות יעברו אליו. אפשר להוסיף אחד ואז למחוק': 'There is no other job for the shifts to move to. Add one, then delete this one',
     'יש משמרות בעבודה הזו. לשירות סדיר כדאי להוסיף מקום עבודה חדש': 'This job has shifts. For regular service, add a new job instead',
     'גרסה חדשה של אצבע': 'A new version of Etzba',
     'להוריד ולעדכן': 'Download and update',
