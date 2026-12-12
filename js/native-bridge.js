@@ -193,6 +193,11 @@ export const appActions = {
     if (PLATFORM !== 'android') return;
     withP('AppActions', a => a.updateWidget(state)).catch(warn('widget'));
   },
+  /** What Kupa and Stack may read (js/share.js), as JSON. */
+  updateShare(json) {
+    if (PLATFORM !== 'android') return;
+    withP('AppActions', a => a.updateShare({ json })).catch(warn('share'));
+  },
 };
 
 const SNAP = 'etzba-data.json';

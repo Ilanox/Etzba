@@ -30,7 +30,7 @@ function android() {
 function javaFiles(app) {
   const pkgDir = join(app, 'src/main/java/com/edvinstudios/etzba'); mkdirSync(pkgDir, { recursive: true });
   const files = {
-    'ShareInPlugin.java': true, 'AppActionsPlugin.java': true, 'Launch.java': true,
+    'ShareInPlugin.java': true, 'AppActionsPlugin.java': true, 'Launch.java': true, 'HandfulShare.java': true,
     'EtzbaWidget.java': WIDGET, 'WidgetState.java': WIDGET, 'WidgetViews.java': WIDGET, 'WidgetArt.java': WIDGET,
     'StackLink.java': WIDGET, 'StackRequest.java': WIDGET,
     'GeoPlugin.java': GEO, 'GeoReceiver.java': GEO, 'BillingPlugin.java': SUPPORT,
@@ -119,8 +119,11 @@ function manifest(app) {
                 <action android:name="com.edvinstudios.etzba.STACK_REQUEST" />
             </intent-filter>
         </receiver>`, WIDGET);
-  x = x.replace(/\s*<!-- etzba:stack-queries -->[\s\S]*?<!-- \/etzba:stack-queries -->/, '');
-  if (WIDGET) x = x.replace(/<application\b/, `<!-- etzba:stack-queries -->\n    <queries><package android:name="com.edvinstudios.stack" /></queries>\n    <!-- /etzba:stack-queries -->\n    <application`);
+  // the Handful apps (Kupa, Stack) read Etzba's data here; HandfulShare checks each one's signing key
+  block('handful', `        <provider android:name=".HandfulShare" android:authorities="com.edvinstudios.etzba.handful" android:exported="true" />`, true);
+  // so Etzba can see Kupa and Stack: to check their keys and to tell them when the data changes
+  x = x.replace(/\s*<!-- etzba:(stack|handful)-queries -->[\s\S]*?<!-- \/etzba:\1-queries -->/g, '');
+  x = x.replace(/<application\b/, `<!-- etzba:handful-queries -->\n    <queries><package android:name="com.edvinstudios.stack" /><package android:name="com.edvinstudios.kupa" /></queries>\n    <!-- /etzba:handful-queries -->\n    <application`);
   x = x.replace(/(<intent-filter>\s*<action android:name="android.intent.action.MAIN" \/>)(\s*<category android:name="android.intent.category.LAUNCHER" \/>)?/,
     (m, a) => SUPPORT ? a : `${a}\n                <category android:name="android.intent.category.LAUNCHER" />`);
   const alias = (n, icon, on) => `        <activity-alias android:name=".Icon${n}" android:enabled="${on}" android:exported="true" android:label="@string/app_name"

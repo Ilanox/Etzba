@@ -14,6 +14,7 @@ Vanilla JavaScript ES modules, no framework and no bundler. Android through [Cap
 | `js/pay.js` | the glue between the saved shifts and the pay engine: month totals, live pay, age rules |
 | `js/ui.js`, `js/util.js`, `js/theme.js`, `js/lang.js` | sheets, popups and toasts; small helpers; themes; the current language |
 | `js/notifications.js`, `js/widget.js`, `js/outside.js` | shift notifications, the home screen widget, location and actions from outside the app |
+| `js/share.js` | what Kupa and Stack may read on the phone, served by `native/android/HandfulShare.java`: [HANDFUL.md](HANDFUL.md) |
 | `js/problems.js`, `js/diagnostics.js` | the problem bar and diagnostic report; the log and timings |
 | `js/pay-engine.js` | pay rules: overtime, Shabbat, holidays, election day, weekly limit, breaks |
 | `js/hebrew-calendar.js` | Jewish holidays and Shabbat times per city |
@@ -22,7 +23,7 @@ Vanilla JavaScript ES modules, no framework and no bundler. Android through [Cap
 | `js/translate.js`, `js/remote-packs.js`, `languages/` | translation engine, online pack updates, language packs |
 | `js/native-bridge.js` | everything that talks to Android |
 | `js/file-reader.js`, `js/shift-import.js` | reading .xls/.xlsx/.csv and turning rows into shifts |
-| `native/android/` | Java plugins, the widget (`EtzbaWidget`, `WidgetState`, `WidgetViews`, `WidgetArt`), Android resources |
+| `native/android/` | Java plugins, the widget (`EtzbaWidget`, `WidgetState`, `WidgetViews`, `WidgetArt`), the data for the Handful apps (`HandfulShare`), Android resources |
 | `site/` | the website at etzba.co.il; guides, pages per kind of work, Shabbat times per city and the embeddable calculators are generated from `scripts/site/` by `npm run site` (the deploy runs it too, and every Thursday). Switches and the growth plan: [GROWTH.md](GROWTH.md) |
 | `store/` | Google Play listing, screenshots and the generator for them |
 | `tests/` | `unit/` (one file per part: pay engine, net pay, translations, project checks…) and `e2e/` (one file per area of the app, sharing `helpers.mjs`) |

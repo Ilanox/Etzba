@@ -32,6 +32,7 @@ import { openDeviceCheck } from './views/device-check.js';
 import { devOK } from './views/dev-tools.js';
 import { planNotifications, askFirstPerms } from './notifications.js';
 import { syncWidget } from './widget.js';
+import { syncShare } from './share.js';
 import { syncGeo, appAction } from './outside.js';
 import { report, showFailure } from './problems.js';
 import { openDebug } from './views/debug.js';
@@ -45,7 +46,7 @@ loadRules();
 document.documentElement.lang = LANG; document.documentElement.dir = langInfo(LANG).dir;
 
 startTheme(() => syncWidget());
-onSave(() => planNotifications()); onSave(() => syncGeo()); onSave(() => syncWidget());
+onSave(() => planNotifications()); onSave(() => syncGeo()); onSave(() => syncWidget()); onSave(() => syncShare());
 setSaveFailed(() => toast('לא הצלחתי לשמור בטלפון. כדאי לגבות', 'err', { label: 'גיבוי עכשיו', fn: () => backupNow() }));
 
 
@@ -167,7 +168,7 @@ step('rules', () => {
   both(); checkEarly();
   addEventListener('online', () => { both(); checkEarly(); });
 });
-step('geo', () => { syncGeo(true); native.appActions.onAction(appAction); syncWidget(); });
+step('geo', () => { syncGeo(true); native.appActions.onAction(appAction); syncWidget(); syncShare(); });
 step('meter', () => { try { if (localStorage.getItem('etzba.meter') === '1') dbg.setMeter(true); } catch {} });
 step('backupDot', updateBackupDot);
 // developer mode: check the website in the background, so a failed deploy shows as a dot on the Settings tab
