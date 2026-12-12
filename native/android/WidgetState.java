@@ -16,7 +16,9 @@ import org.json.JSONObject;
 final class WidgetState {
     final boolean active, rtl, otOn, running;
     final long start, now;
-    final String job, phase, style;
+    final String job, phase;
+    /** The widget style; Stack sets it to "classic" when it hands its own colours. */
+    String style;
     final double rate, thr, ot1h, hours, earned, frac;
     final JSONObject labels, theme, month;
     final JSONArray segs;
