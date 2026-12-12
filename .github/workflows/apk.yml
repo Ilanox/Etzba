@@ -1,7 +1,8 @@
 # Builds the Android app and publishes it as a GitHub Release: the APK plus its SHA-256, which the app's updater
 # checks before installing. Run it from the Actions tab (Android APK → Run workflow), with an optional line on what's new.
 #
-# Needs the signing key as repository secrets (Settings → Secrets and variables → Actions), once:
+# Needs the signing key as repository secrets, once: npm run github-secrets on the computer puts them there.
+# By hand instead (Settings → Secrets and variables → Actions):
 #   ANDROID_KEYSTORE_B64       base64 of etzba-upload.jks  (Linux/Mac: base64 -w0 etzba-upload.jks; Windows PowerShell:
 #                              [Convert]::ToBase64String([IO.File]::ReadAllBytes("etzba-upload.jks")) )
 #   ANDROID_KEYSTORE_PASSWORD  storePassword from keystore.properties
