@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync, rmSync } from 'n
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { root, pkg, run, WIN, ensureJava } from './lib.mjs';
+import { root, pkg, run, WIN, ensureJava, versionCode } from './lib.mjs';
 
 const out = cmd => execFileSync(cmd[0], cmd.slice(1), { cwd: root, encoding: 'utf8', shell: WIN }).trim();
 const stop = msg => { console.error(`\n✗ ${msg}\n`); process.exit(1); };
@@ -28,10 +28,11 @@ if (!process.argv.includes('--skip-tests')) {
   run(process.execPath, [join(root, 'scripts/check-translations.mjs'), '--strict']);
 }
 
-// the build number: one above the last release, and never below 10001 (above every build made for Play)
+// the build number: above the last GitHub release, and 100000 above the computer's builds (npm run release raises
+// those by one each time), so this build always installs over whatever the phone has
 const tags = out(['gh', 'release', 'list', '--limit', '100', '--json', 'tagName', '--jq', '.[].tagName']).split('\n');
 const codes = tags.map(t => +(/-b(\d+)$/.exec(t)?.[1] || 0));
-const code = Math.max(10000, ...codes) + 1, version = pkg.version, tag = `v${version}-b${code}`;
+const code = Math.max(Math.max(0, ...codes) + 1, versionCode(pkg) + 100000), version = pkg.version, tag = `v${version}-b${code}`;
 const last = tags.find(t => /-b\d+$/.test(t));
 console.log(`\nBuilding ${tag}…`);
 

@@ -91,7 +91,7 @@ npm run android          # rebuild and open Android Studio
 ### The APK on GitHub, with its own updates
 
 Actions → **Android APK** → Run workflow builds the app, signs it with the same upload key, and publishes it as a
-GitHub Release (`v<version>-b<build>`, build numbers from 10001) with the APK and its SHA-256. That build checks the
+GitHub Release (`v<version>-b<build>`, build numbers 100000 above the computer's, so it always installs over them) with the APK and its SHA-256. That build checks the
 latest release on start (at most every 6 hours) and in Settings → עדכונים, downloads the APK, checks the hash, and opens
 Android's installer; the phone asks once to allow installs from Etzba. Data stays, as with any update.
 

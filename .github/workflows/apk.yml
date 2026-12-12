@@ -68,9 +68,10 @@ jobs:
         env:
           ETZBA_CHANNEL: github
         run: |
-          # one above the last release, from 10001 up (the same rule as npm run github-release on the computer)
+          # above the last release and 100000 above the computer's builds (the same rule as npm run github-release)
           LASTCODE=$(git tag --list 'v*-b*' | sed 's/.*-b//' | sort -n | tail -1)
-          CODE=$(( ${LASTCODE:-10000} > 10000 ? ${LASTCODE:-10000} + 1 : 10001 ))
+          BASE=$(node -e "import('./scripts/lib.mjs').then(l => console.log(l.versionCode(l.pkg) + 100000))")
+          CODE=$(( ${LASTCODE:-0} + 1 > BASE ? ${LASTCODE:-0} + 1 : BASE ))
           echo "CODE=$CODE" >> "$GITHUB_ENV"
           export ETZBA_VERSION_CODE=$CODE
           node scripts/build-www.mjs
