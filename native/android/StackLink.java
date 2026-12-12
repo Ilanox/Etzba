@@ -42,7 +42,13 @@ final class StackLink {
             for (String n : WidgetState.prefs(ctx).getString("stack_sizes", "WIDE").split(",")) {
                 try {
                     WidgetViews.Size z = WidgetViews.Size.valueOf(n.trim());
-                    i.putExtra("views_" + z.name(), WidgetViews.build(ctx, s, z));
+                    android.widget.RemoteViews v = WidgetViews.build(ctx, s, z);
+                    // Stack draws the card around the widget, so the widget's own card goes
+                    if (!look.isEmpty()) {
+                        int root = ctx.getResources().getIdentifier("w_root", "id", ctx.getPackageName());
+                        v.setInt(root, "setBackgroundColor", 0);
+                    }
+                    i.putExtra("views_" + z.name(), v);
                 } catch (IllegalArgumentException ignored) { }
             }
             ctx.sendBroadcast(i);
