@@ -4,9 +4,8 @@
 // The format is in docs/HANDFUL.md. Change it only by adding fields, and raise V when something old must change.
 import * as native from './native-bridge.js';
 import { S, jobById, place } from './state.js';
-import { PAY, monthCalc, NET, netOpts } from './pay.js';
+import { PAY, monthCalc, NET, netOf } from './pay.js';
 import { computeAll, weekStart } from './pay-engine.js';
-import { grossToNet, taxFor } from './net-pay.js';
 
 export const V = 1;
 const MONTHS_BACK = 24, MAX_SHIFTS = 2000, MAX_UPCOMING = 30;
@@ -52,7 +51,7 @@ export function buildShare(now = new Date()) {
   const shareOf = new Map();
   for (const [k, g] of byMonth) {
     const M = monthCalc(g.y, g.m), now0 = M.net?.net ?? M.gross;
-    const expGross = M.gross + g.gross, expNet = g.gross ? grossToNet(expGross, netOpts(g.y, g.m), taxFor(g.y)).net : now0;
+    const expGross = M.gross + g.gross, expNet = g.gross ? netOf(expGross, M.untaxed || 0, g.y, g.m).net : now0;   // regular service pay stays untaxed
     let row = months.find(r => r.month === k);
     if (!row) { row = { month: k, gross: 0, net: 0, hours: 0, shifts: 0 }; months.push(row); }
     row.expectedGross = r2(expGross); row.expectedNet = r2(expNet);
