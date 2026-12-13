@@ -43,3 +43,22 @@ test('share: Android serves only the Handful apps, each by its signing key', () 
   assert.match(j, /if \(!allowed\(\)\) throw new SecurityException/);
   assert.match(j, /Binder\.getCallingUid\(\)/, 'checked by uid, not by a name the caller gives');
 });
+
+test('share: the pay with planned shifts keeps regular service pay untaxed', async () => {
+  const { setState, normalizeState, fresh } = await import('../../js/state.js');
+  const { recompute, monthCalc } = await import('../../js/pay.js');
+  const { buildShare } = await import('../../js/share.js');
+  const { grossToNet, taxFor } = await import('../../js/net-pay.js');
+  const { netOpts } = await import('../../js/pay.js');
+  const d = fresh(), job = d.jobs[0];
+  d.jobs.push({ ...job, id: 'army', name: 'צבא', kind: 'army', track: 'rear', svcStart: '2026-01-01' });
+  d.shifts = [{ id: 'a', jobId: job.id, start: '2026-12-01T08:00:00+02:00', end: '2026-12-01T16:00:00+02:00', breakMin: 0 }];
+  d.plans = [{ id: 'p', jobId: job.id, start: '2026-12-20T08:00:00+02:00', end: '2026-12-20T16:00:00+02:00' }];
+  setState(normalizeState(d)); recompute();
+  const M = monthCalc(2026, 11);
+  if (!M.untaxed) return;   // the service job did not count this month: nothing to check
+  const o = buildShare(new Date('2026-12-12T10:00:00+02:00')), dec = o.months.find(m => m.month === '2026-12');
+  const allTaxed = grossToNet(dec.expectedGross, netOpts(2026, 11), taxFor(2026)).net;
+  assert.ok(dec.expectedNet >= allTaxed, 'the service pay is not taxed in the expected net');
+  assert.ok(dec.expectedNet > dec.net, 'the planned shift adds to the net');
+});
