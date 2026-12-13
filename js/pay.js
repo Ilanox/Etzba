@@ -127,13 +127,28 @@ export function withLive(M) {
   return { ...M, gross, hours: M.hours + L.p.hours, live: L, net: netOf(gross, M.untaxed || 0, M.y, M.m) };
 }
 
+const HE_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+const addM = (y, m, n) => { const d = new Date(y, m + n, 1); return [d.getFullYear(), d.getMonth()]; };
+/** Which bonuses the accumulated-bonus payment in month m of year y covers: { months: [[y, m], …], label } or null. */
+export function poolPeriod(job, y, m) {
+  const [ey, em] = addM(y, m, -(+job.bonusLag || 0));   // the period's last month
+  if (job.bonusPool === 'month') return { months: [[ey, em]], label: `${HE_MONTHS[em]} ${ey}` };
+  if (job.bonusPool === 'quarter' && em % 3 === 2) return { months: [0, 1, 2].map(i => addM(ey, em, i - 2)), label: `רבעון ${em / 3 + 1 | 0} ${ey}` };
+  return null;
+}
+/** The month in which the bonuses of month m are paid, as words ("ינואר 2027"). */
+export function poolPayMonth(job, y, m) {
+  const end = job.bonusPool === 'quarter' ? addM(y, m, 2 - m % 3) : [y, m], [py, pm] = addM(end[0], end[1], +job.bonusLag || 0);
+  return `${HE_MONTHS[pm]} ${py}`;
+}
+
 /** Net for a month's gross, with the untaxed part (regular-service pay) added on top of the taxed rest. */
 export function netOf(gross, untaxed, y, m) {
   const n = grossToNet(gross - untaxed, netOpts(y, m), taxFor(y));
   return untaxed ? { ...n, gross, net: n.net + untaxed, untaxed } : n;
 }
 
-const emptyJob = job => ({ job, army: 0, reserve: 0, reserveDays: 0, hours: 0, b: {}, money: {}, travel: 0, travelDays: 0, bonus: 0, tips: 0, tipsOwn: 0, tipsOver: 0, count: 0, holiday: 0, holDays: [], sick: 0, sickDays: 0, vac: 0, vacDays: 0 });
+const emptyJob = job => ({ job, pool: 0, poolLabel: '', poolNext: 0, poolNextLabel: '', army: 0, reserve: 0, reserveDays: 0, hours: 0, b: {}, money: {}, travel: 0, travelDays: 0, bonus: 0, tips: 0, tipsOwn: 0, tipsOver: 0, count: 0, holiday: 0, holDays: [], sick: 0, sickDays: 0, vac: 0, vacDays: 0 });
 
 function calcMonth(y, m) {
   const monthEnd = new Date(y, m + 1, 0, 23, 59);
@@ -144,13 +159,27 @@ function calcMonth(y, m) {
   // worked shifts
   for (const s of shifts) {
     const p = PAY.get(s.id); if (!p) continue;
-    const J = entry(jobById(s.jobId));
-    J.hours += p.hours; J.travel += p.travel; J.bonus += p.bonus; J.tips += p.tips; J.count++;
+    const J = entry(jobById(s.jobId)), pooled = !!jobById(s.jobId).bonusPool;
+    J.hours += p.hours; J.travel += p.travel; J.tips += p.tips; J.count++;
+    if (pooled) { J.poolNext += p.bonus; gross -= p.bonus; } else J.bonus += p.bonus;
     if (p.travel) J.travelDays++;
     if (p.reserve) { J.reserve += p.base; J.reserveDays += p.days; }
     gross += p.pay; hours += p.hours;
     if (p.tipsInPay) J.tipsOver += p.pay - p.base - p.travel - p.bonus; else J.tipsOwn += p.tips;
     for (const k of TIERS) { J.b[k] = (J.b[k] || 0) + p.b[k]; J.money[k] = (J.money[k] || 0) + p.money[k]; }
+  }
+
+  // the accumulated bonus: each shift's bonus is added up over a month or a quarter and paid together, maybe a month later
+  for (const job0 of S.jobs) {
+    if (!job0.bonusPool) continue;
+    const P = poolPeriod(job0, y, m);
+    if (P) {
+      let sum = 0;
+      for (const [py, pm] of P.months) for (const s of inMonth(py, pm)) if (s.jobId === job0.id) sum += PAY.get(s.id)?.bonus || 0;
+      if (sum) { const J = entry(job0); J.pool = sum; J.poolLabel = P.label; gross += sum; }
+    }
+    const J = per.get(job0.id);
+    if (J?.poolNext) J.poolNextLabel = poolPayMonth(job0, y, m);
   }
 
   // regular military service: a monthly payment for the days of the month inside the service, not taxed
@@ -201,7 +230,7 @@ function calcMonth(y, m) {
 
   let tipsOwn = 0;
   for (const J of per.values()) {
-    J.total = Object.values(J.money).reduce((a, b) => a + b, 0) + J.travel + J.bonus + J.holiday + J.tipsOver + J.sick + J.vac + J.havraa + J.army + J.reserve;
+    J.total = Object.values(J.money).reduce((a, b) => a + b, 0) + J.travel + J.bonus + J.pool + J.holiday + J.tipsOver + J.sick + J.vac + J.havraa + J.army + J.reserve;
     tipsOwn += J.tipsOwn;
   }
   return { y, m, shifts, absent, absPay, perJob: [...per.values()], gross, hours, untaxed, net: netOf(gross, untaxed, y, m), tipsOwn };

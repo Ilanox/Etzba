@@ -2,7 +2,7 @@
 import { $, $$, esc, nm, pad, uid, money, hm, dateKey, sameDay } from '../util.js';
 import { I } from '../svg-icons.js';
 import { S, jobById, place, clockJobs } from '../state.js';
-import { PAY, weekRegBefore } from '../pay.js';
+import { PAY, weekRegBefore, poolPayMonth } from '../pay.js';
 import { jobAt, shiftPay } from '../pay-engine.js';
 import { MONTHS, DAY_SHORT, EN } from '../lang.js';
 import { commit, showMonth } from '../nav.js';
@@ -105,7 +105,7 @@ function extras(sh, job) {
         <input class="input num mini" type="number" inputmode="numeric" id="f-break" value="${+sh.breakMin || 0}" aria-label="דקות הפסקה"></div>
       <div class="grid2">
         <label class="field" id="f-tips-w"><span>טיפים (₪)</span><input class="input num" type="number" inputmode="decimal" id="f-tips" value="${+sh.tips || ''}" placeholder="0"></label>
-        <label class="field"><span>בונוס (₪)</span><input class="input num" type="number" inputmode="decimal" id="f-bonus" value="${+sh.bonus || ''}" placeholder="0"></label>
+        <label class="field"><span id="f-bonus-l">בונוס (₪)</span><input class="input num" type="number" inputmode="decimal" id="f-bonus" value="${+sh.bonus || ''}" placeholder="0"></label>
         <label class="field"><span>נסיעות (₪)</span><input class="input num" type="number" step="0.5" inputmode="decimal" id="f-travel" value="${sh.travel ?? ''}" placeholder="${jobAt(job, sh.start).travel || 0}"><small class="fhint">ריק: לפי הגדרות העבודה</small></label>
       </div>
       <details class="adv" id="f-restd"><summary>${I.chevDown}שבת / חג ידני</summary>
@@ -172,6 +172,8 @@ function update(f) {
   $$('.day', root).forEach(b => toggle(b, 'on', +b.dataset.d === +T.date));
   $$('#f-rest button', root).forEach(b => toggle(b, 'on', b.dataset.r === rest));
   $$('#f-jobs .chip', root).forEach(b => toggle(b, 'on', b.dataset.j === jobId));
+  const jb = jobById(jobId), st = new Date(s.start);
+  $('#f-bonus-l', root).textContent = jb.bonusPool ? `בונוס מצטבר (₪), ייכנס לשכר של ${poolPayMonth(jb, st.getFullYear(), st.getMonth())}` : 'בונוס (₪)';
   const tips = +$('#f-tips', root).value;
   toggle($('#f-tips-w', root), 'hidden', !jobById(jobId).tipsOn && !tips);
   $$('#f-bq button', root).forEach(b => toggle(b, 'on', +b.dataset.b === s.breakMin));

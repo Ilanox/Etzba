@@ -59,6 +59,8 @@ function sumMonth(el) {
       ${TIERS.filter(k => J.b[k] > 0.004).map(k => L(tierLabel(k, J.job), money2(J.money[k]), '', `${hm(J.b[k])} ש׳`)).join('')}
       ${J.travel ? L('נסיעות', money2(J.travel), '', J.travelFull ? `עד התקרה החודשית (במקום ${money2(J.travelFull)})` : `${J.travelDays} ימי עבודה`) : ''}
       ${J.bonus ? L('בונוסים', money2(J.bonus)) : ''}
+      ${J.pool ? L('בונוס מצטבר', money2(J.pool), '', J.poolLabel) : ''}
+      ${J.poolNext ? `<div class="ln"><span class="l mutedv">בונוס מצטבר מהחודש<small>ייכנס לשכר של ${J.poolNextLabel}</small></span><span class="v num mutedv">${money2(J.poolNext)}</span></div>` : ''}
       ${J.tipsOver ? L('טיפים מעל השכר', money2(J.tipsOver), '', `מתוך ${money2(J.tips)} טיפים דרך המעסיק`) : ''}
       ${J.sickDays ? L('דמי מחלה', money2(J.sick), '', `${J.sickDays} ימים · יום ראשון בלי תשלום, שני ושלישי 50%`) : ''}
       ${J.vacDays ? L('דמי חופשה', money2(J.vac), '', `${J.vacDays} ימים`) : ''}

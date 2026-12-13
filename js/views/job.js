@@ -152,6 +152,13 @@ export function openJobSheet(job, isNew) {
       <div class="seg" id="j-hav"><button type="button" data-m="year">פעם בשנה</button><button type="button" data-m="month">כל חודש בתלוש</button></div></div>
     <p class="hint">אחרי שנה בעבודה: 5 ימים בשנה ויותר עם הוותק, לפי היקף המשרה. בבחירה של כל חודש, חלק מהם נכנס לשכר של כל חודש.</p>
     </details>
+    <details class="adv-sec"><summary><span class="ih">${secIc('coins', 'violet')}בונוס מצטבר</span><small>בונוס שנרשם בכל משמרת ומשולם פעם בחודש או ברבעון</small>${I.chevDown}</summary>
+    <p class="hint">למקומות כמו חדרי בריחה: על כל משמרת נצבר בונוס, והוא נכנס לתלוש בבת אחת. כשזה פועל, הבונוס שרושמים במשמרת לא נכנס לשכר של אותו חודש, אלא לחודש שבו משלמים אותו.</p>
+    <div class="field"><span>מחושב</span>
+      <div class="seg" id="j-pool"><button type="button" data-m="">לא בשימוש</button><button type="button" data-m="month">כל חודש</button><button type="button" data-m="quarter">כל רבעון</button></div></div>
+    <div class="field" id="j-poollag"><span>ומשולם</span>
+      <div class="seg" id="j-lag"><button type="button" data-m="0">בחודש האחרון שלו</button><button type="button" data-m="1">בחודש שאחריו</button></div></div>
+    </details>
     </div>
     ${native.geo.available() ? `<h3 class="ih">${secIc('pin', 'orange')}מיקום העבודה</h3>
     <div class="card pad" id="j-place"></div>
@@ -172,6 +179,9 @@ export function openJobSheet(job, isNew) {
       $('#j-work', root).classList.toggle('hidden', kind !== 'work');
       v('monthly').placeholder = String(monthlyEstimate(j.track || 'combat'));
       $('#j-armyhint', root).textContent = `ריק: כ־₪${monthlyEstimate(j.track || 'combat')}, ההערכה של משרד הביטחון ל־2026 במסלול הזה. הסכום שלך מופיע בהודעת התשלום, ועולה בחודש ה־25 ובחודש ה־32: כדאי לעדכן כשהוא משתנה. דמי הקיום לא חייבים במס.`;
+      $$('#j-pool button', root).forEach(b => b.classList.toggle('on', b.dataset.m === (j.bonusPool || '')));
+      $$('#j-lag button', root).forEach(b => b.classList.toggle('on', +b.dataset.m === (j.bonusLag ?? 1)));
+      $('#j-poollag', root).classList.toggle('hidden', !j.bonusPool);
       $$('#j-col button', root).forEach(b => b.classList.toggle('on', b.dataset.c === j.color));
       $$('#j-week button', root).forEach(b => b.classList.toggle('on', +b.dataset.w === +j.weekDays));
       $$('#j-rest button', root).forEach(b => b.classList.toggle('on', b.dataset.m === j.restMode));
@@ -213,6 +223,8 @@ export function openJobSheet(job, isNew) {
       ui();
     });
     $$('#j-track button', root).forEach(b => b.onclick = () => { j.track = b.dataset.t; ui(); });
+    $$('#j-pool button', root).forEach(b => b.onclick = () => { j.bonusPool = b.dataset.m; ui(); });
+    $$('#j-lag button', root).forEach(b => b.onclick = () => { j.bonusLag = +b.dataset.m; ui(); });
     $$('#j-col button', root).forEach(b => b.onclick = () => { j.color = b.dataset.c; ui(); });
     $$('#j-rest button', root).forEach(b => b.onclick = () => { j.restMode = b.dataset.m; ui(); });
     $$('#j-brk button', root).forEach(b => b.onclick = () => { j.breakMin = +b.dataset.b; ui(); });

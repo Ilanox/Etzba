@@ -47,6 +47,8 @@ export function defaultJob(name = 'עבודה') {
     svcStart: '', svcEnd: '',
     monthly: 0,            // army: the monthly amount; 0 = the estimate for the track
     daily: 0,              // reserve: pay per day; 0 = the minimum
+    bonusPool: '',         // the "accumulated bonus": '' off, 'month' or 'quarter': shift bonuses are added up and paid together
+    bonusLag: 1,           // ...in the period's last month (0) or the month after it (1)
   };
 }
 

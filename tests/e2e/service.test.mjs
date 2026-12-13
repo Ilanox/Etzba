@@ -70,3 +70,29 @@ test('regular service has no clock: home hides it when that is the only job, and
   assert.equal(st.active.jobId, 'w2', 'the clock started on the ordinary job');
   assert.deepEqual(errors, []); await ctx.close();
 });
+
+test('accumulated bonus: logged per shift, paid together for the month or the quarter, in the month chosen', async () => {
+  const { page, ctx, errors } = await open();
+  await page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem('etzba.v1')), id = st.jobs[0].id;
+    Object.assign(st.jobs[0], { bonusPool: 'quarter', bonusLag: 1, rate: 40, rateOk: true });
+    const sh = (d, bonus) => ({ id: 's' + d, jobId: id, start: `2026-${d}T10:00:00`, end: `2026-${d}T16:00:00`, breakMin: 0, bonus, note: '', rest: 'auto' });
+    st.shifts.push(sh('07-07', 50), sh('08-11', 50), sh('09-08', 100));
+    localStorage.setItem('etzba.v1', JSON.stringify(st));
+  });
+  await page.reload(); await wait(page, 800);
+  const r = await page.evaluate(async () => {
+    const pay = await import('/js/pay.js'), S = (await import('/js/state.js')).S, j = S.jobs[0];
+    const m = (y, mo) => { const M = pay.monthCalc(y, mo), J = M.perJob[0] || {}; return { gross: Math.round(M.gross), pool: J.pool || 0, label: J.poolLabel || '', next: J.poolNext || 0, nextLabel: J.poolNextLabel || '' }; };
+    const out = { jul: m(2026, 6), sep: m(2026, 8), oct: m(2026, 9) };
+    j.bonusLag = 0; (await import('/js/state.js')).invalidate?.(); out.sepNow = m(2026, 8);
+    j.bonusPool = 'month'; j.bonusLag = 1; (await import('/js/state.js')).invalidate?.(); out.aug = m(2026, 7);
+    return out;
+  });
+  assert.deepEqual(r.jul, { gross: 240, pool: 0, label: '', next: 50, nextLabel: 'אוקטובר 2026' }, 'July: the bonus waits');
+  assert.equal(r.sep.pool, 0);
+  assert.deepEqual([r.oct.pool, r.oct.label, r.oct.gross], [200, 'רבעון 3 2026', 200], 'October pays the third quarter');
+  assert.equal(r.sepNow.pool, 200, 'paid in the quarter\'s last month');
+  assert.deepEqual([r.aug.pool, r.aug.label], [50, 'יולי 2026'], 'monthly, a month later');
+  assert.deepEqual(errors, []); await ctx.close();
+});
